@@ -1,5 +1,6 @@
 # Root project dependencies
-node_modules
+node_modules/
+**/node_modules/
 
 # Local environment and secrets
 .env
@@ -11,10 +12,18 @@ node_modules
 **/*.local
 **/*.pem
 **/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*credentials*.json
+**/*secrets*.json
+secrets/
 
 # Generated/build output
-/dist
-/build
+dist/
+**/dist/
+build/
+**/build/
 coverage
 .vite
 .cache
