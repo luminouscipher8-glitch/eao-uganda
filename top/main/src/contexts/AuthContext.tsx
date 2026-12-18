@@ -1,10 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { createClient } from '@supabase/supabase-js';
-
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+import { supabase, supabaseConfigurationError } from '../lib/supabaseClient.ts';
 
 // User interface definition
 interface User {
@@ -24,7 +19,7 @@ export type RoleSource = {
 };
 
 export function getEffectiveRole(user?: RoleSource | null): 'admin' | 'authenticated' | null {
-  const trustedRole = user?.app_metadata?.role ?? user?.role;
+  const trustedRole = user?.app_metadata?.role;
   const normalizedRole = typeof trustedRole === 'string' ? trustedRole.trim().toLowerCase() : '';
 
   if (normalizedRole === 'admin') {
@@ -41,6 +36,7 @@ export function getEffectiveRole(user?: RoleSource | null): 'admin' | 'authentic
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  configurationError: string | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -64,6 +60,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [configurationError, setConfigurationError] = useState<string | null>(supabaseConfigurationError);
 
   // Only trust server-issued role claims; user_metadata is not an authorization boundary.
   const isAdmin = getEffectiveRole(user) === 'admin';
@@ -72,7 +69,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const initializeAuth = async () => {
       if (!supabase) {
-        console.warn('Supabase not configured - running in development mode');
+        console.error(supabaseConfigurationError);
+        setConfigurationError(supabaseConfigurationError);
+        setUser(null);
         setLoading(false);
         return;
       }
@@ -125,6 +124,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Login function
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    if (!supabase) {
+      return { success: false, error: supabaseConfigurationError ?? 'Supabase authentication is unavailable.' };
+    }
+
     try {
       setLoading(true);
       
@@ -190,6 +193,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value: AuthContextType = {
     user,
     loading,
+    configurationError,
     login,
     logout,
     refreshSession,

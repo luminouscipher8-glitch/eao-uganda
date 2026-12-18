@@ -38,6 +38,15 @@ interface ProgramFormData {
   category: 'education' | 'community' | 'building';
   impact: string;
   image: string;
+  type: 'EDUCATION' | 'MENTORSHIP' | 'HEALTH' | 'NUTRITION' | 'COMMUNITY_DEVELOPMENT' | 'ADVOCACY' | 'RESEARCH';
+  start_date: string;
+  end_date?: string | null;
+  status: 'PLANNING' | 'ACTIVE' | 'COMPLETED' | 'SUSPENDED' | 'CANCELLED';
+  budget?: number | null;
+  location?: string | null;
+  coordinator?: string | null;
+  goals?: string[];
+  notes?: string | null;
 }
 
 interface ProgramModalProps {
@@ -66,6 +75,9 @@ export default function ProgramModal({
     category: 'education',
     impact: '',
     image: '',
+    type: 'EDUCATION',
+    start_date: new Date().toISOString().slice(0, 10),
+    status: 'ACTIVE',
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -89,6 +101,9 @@ export default function ProgramModal({
       category: 'education',
       impact: '',
       image: '',
+      type: 'EDUCATION',
+      start_date: new Date().toISOString().slice(0, 10),
+      status: 'ACTIVE',
     });
     setErrors({});
     setPreviewMode(false);
@@ -106,7 +121,16 @@ export default function ProgramModal({
           description: program.description,
           category: program.category as ProgramFormData['category'],
           impact: program.impact,
-          image: program.image,
+          image: program.image || '',
+          type: program.type as ProgramFormData['type'],
+          start_date: program.start_date,
+          end_date: program.end_date,
+          status: program.status as ProgramFormData['status'],
+          budget: program.budget,
+          location: program.location,
+          coordinator: program.coordinator,
+          goals: program.goals,
+          notes: program.notes,
         });
       }
     } catch (error) {
@@ -133,6 +157,14 @@ export default function ProgramModal({
 
     if (!formData.image.trim()) {
       newErrors.image = 'Program image is required';
+    }
+
+    if (!formData.type) {
+      newErrors.type = 'Program type is required';
+    }
+
+    if (!formData.start_date) {
+      newErrors.start_date = 'Start date is required';
     }
 
     setErrors(newErrors);
@@ -395,6 +427,48 @@ export default function ProgramModal({
                       </button>
                     </div>
                   )}
+                </div>
+
+                <div>
+                  <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-2">
+                    Program Type <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="type"
+                    value={formData.type}
+                    onChange={(e) => setFormData((prev) => ({
+                      ...prev,
+                      type: e.target.value as ProgramFormData['type'],
+                    }))}
+                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm ${
+                      errors.type ? 'border-red-300' : 'border-gray-300'
+                    }`}
+                  >
+                    <option value="EDUCATION">Education</option>
+                    <option value="MENTORSHIP">Mentorship</option>
+                    <option value="HEALTH">Health</option>
+                    <option value="NUTRITION">Nutrition</option>
+                    <option value="COMMUNITY_DEVELOPMENT">Community Development</option>
+                    <option value="ADVOCACY">Advocacy</option>
+                    <option value="RESEARCH">Research</option>
+                  </select>
+                  {errors.type && <p className="mt-1 text-sm text-red-600">{errors.type}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="start_date" className="block text-sm font-medium text-gray-700 mb-2">
+                    Start Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    id="start_date"
+                    value={formData.start_date}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, start_date: e.target.value }))}
+                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm ${
+                      errors.start_date ? 'border-red-300' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.start_date && <p className="mt-1 text-sm text-red-600">{errors.start_date}</p>}
                 </div>
 
                 <div className="bg-teal-50 border border-teal-200 rounded-md p-4">

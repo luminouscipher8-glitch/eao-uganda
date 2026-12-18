@@ -1,7 +1,44 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import OptimizedImage from '../../components/common/OptimizedImage.tsx';
+import {
+  getImpactStats,
+  getAboutContent,
+  type ImpactStats,
+  type TeamMember,
+  type TimelineEvent,
+} from '../../services/api.ts';
 
 export default function AboutPage() {
-  const boardMembers = [
+  const [impact, setImpact] = useState<ImpactStats | null>(null);
+  const [boardMembers, setBoardMembers] = useState<TeamMember[]>([]);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
+  const [activeBoardMember, setActiveBoardMember] = useState<number | null>(null);
+
+  useEffect(() => {
+    getImpactStats()
+      .then(response => {
+        if (response.success && response.data) {
+          setImpact(response.data);
+        }
+      })
+      .catch(error => {
+        console.warn('Unable to load About page impact statistics:', error);
+      });
+
+    getAboutContent()
+      .then(response => {
+        if (response.success && response.data) {
+          setBoardMembers(response.data.teamMembers);
+          setTimeline(response.data.timelineEvents);
+        }
+      })
+      .catch(error => {
+        console.warn('Unable to load About page content:', error);
+      });
+  }, []);
+
+  const fallbackBoardMembers = [
     {
       name: 'Dr. Sarah Nakato',
       role: 'Executive Director',
@@ -46,7 +83,7 @@ export default function AboutPage() {
     },
   ];
 
-  const timeline = [
+  const fallbackTimeline = [
     {
       year: '2016',
       title: 'Foundation',
@@ -56,70 +93,21 @@ export default function AboutPage() {
         'https://readdy.ai/api/search-image?query=small%20group%20of%20African%20educators%20and%20community%20leaders%20meeting%20together%20planning%20education%20initiative%2C%20hopeful%20beginning%2C%20simple%20office%20setting%2C%20documentary%20photography%20style%2C%20authentic%20Ugandan%20community%20organizing%2C%20warm%20natural%20lighting&width=600&height=400&seq=timeline-2016-001&orientation=landscape',
     },
     {
-      year: '2017',
-      title: 'First 100 Children',
-      description:
-        'We enrolled our first 100 children in the program, providing school fees and basic scholastic materials. The transformation in their lives was immediate and inspiring.',
-      image:
-        'https://readdy.ai/api/search-image?query=group%20of%20happy%20Ugandan%20children%20in%20new%20school%20uniforms%20holding%20books%20and%20school%20supplies%2C%20celebrating%20educational%20opportunity%2C%20outdoor%20school%20setting%2C%20joyful%20expressions%2C%20documentary%20photography%20capturing%20authentic%20moment%20of%20hope&width=600&height=400&seq=timeline-2017-001&orientation=landscape',
-    },
-    {
-      year: '2018',
-      title: 'Expansion to 5 Districts',
-      description:
-        'Growing demand led us to expand operations to five districts across Uganda, establishing partnerships with local schools and community organizations.',
-      image:
-        'https://readdy.ai/api/search-image?query=map%20of%20Uganda%20with%20marked%20locations%2C%20community%20meeting%20with%20local%20leaders%20and%20educators%2C%20partnership%20building%2C%20rural%20and%20urban%20settings%2C%20documentary%20style%20showing%20organizational%20growth%20and%20community%20collaboration&width=600&height=400&seq=timeline-2018-001&orientation=landscape',
-    },
-    {
-      year: '2019',
-      title: 'Sanitary Support Program',
-      description:
-        'Recognizing that many girls were missing school during menstruation, we launched our sanitary support program, dramatically improving attendance rates.',
-      image:
-        'https://readdy.ai/api/search-image?query=African%20female%20students%20in%20classroom%20setting%2C%20educational%20health%20program%2C%20dignified%20and%20respectful%20imagery%2C%20girls%20attending%20school%20confidently%2C%20supportive%20environment%2C%20natural%20lighting%2C%20documentary%20photography%20showing%20empowerment%20through%20education&width=600&height=400&seq=timeline-2019-001&orientation=landscape',
-    },
-    {
-      year: '2020',
-      title: 'COVID-19 Response',
-      description:
-        'During school closures, we distributed learning materials to homes and provided emergency food support to families, ensuring children could continue learning.',
-      image:
-        'https://readdy.ai/api/search-image?query=community%20volunteers%20distributing%20educational%20materials%20and%20supplies%20to%20families%20in%20Uganda%2C%20safe%20distance%20protocols%2C%20outdoor%20distribution%2C%20hopeful%20atmosphere%20despite%20challenges%2C%20documentary%20photography%20showing%20resilience%20and%20adaptation&width=600&height=400&seq=timeline-2020-001&orientation=landscape',
-    },
-    {
-      year: '2021',
-      title: 'First Annual Run',
-      description:
-        'We launched the Educate an Orphan Run, bringing together over 500 participants and raising significant funds while building community awareness.',
-      image:
-        'https://readdy.ai/api/search-image?query=large%20group%20of%20diverse%20runners%20at%20charity%20race%20start%20line%20in%20Uganda%2C%20colorful%20event%20t-shirts%2C%20energetic%20atmosphere%2C%20community%20celebration%2C%20outdoor%20event%20with%20banners%20and%20flags%2C%20action%20photography%20capturing%20movement%20and%20unity&width=600&height=400&seq=timeline-2021-001&orientation=landscape',
-    },
-    {
-      year: '2022',
-      title: 'Reaching 2,000 Children',
-      description:
-        'Our programs reached a milestone of supporting 2,000 children across 10 districts, with measurable improvements in academic performance and school retention.',
-      image:
-        'https://readdy.ai/api/search-image?query=large%20gathering%20of%20Ugandan%20school%20children%20in%20uniforms%20celebrating%20achievement%2C%20diverse%20ages%2C%20joyful%20expressions%2C%20school%20compound%20setting%2C%20aerial%20view%20showing%20scale%2C%20documentary%20photography%20capturing%20milestone%20moment&width=600&height=400&seq=timeline-2022-001&orientation=landscape',
-    },
-    {
-      year: '2023',
-      title: 'School-Building Vision',
-      description:
-        'We announced our ambitious plan to build and operate our own school, creating a model institution for quality education in Uganda.',
-      image:
-        'https://readdy.ai/api/search-image?query=architectural%20rendering%20or%20groundbreaking%20ceremony%20for%20new%20school%20building%20in%20Uganda%2C%20community%20leaders%20with%20shovels%2C%20hopeful%20future%20vision%2C%20construction%20site%20with%20plans%2C%20professional%20photography%20showing%20beginning%20of%20major%20project&width=600&height=400&seq=timeline-2023-001&orientation=landscape',
-    },
-    {
-      year: '2024',
+      year: 'Today',
       title: 'Today',
       description:
-        'We now support 2,847 children across 12 districts, with a dedicated team of staff and volunteers working tirelessly to expand our impact every day.',
+        impact?.hasImpactData
+          ? `We now support ${impact.childrenEducated.toLocaleString()} children across ${impact.districts} districts, with a dedicated team of staff and volunteers working tirelessly to expand our impact every day.`
+          : 'Our dedicated team of staff and volunteers continues working every day to expand our impact across Uganda.',
       image:
         'https://readdy.ai/api/search-image?query=modern%20vibrant%20scene%20of%20Ugandan%20students%20learning%20with%20tablets%20and%20books%20in%20well-equipped%20classroom%2C%20engaged%20teacher%2C%20contemporary%20educational%20setting%2C%20natural%20lighting%2C%20professional%20photography%20showing%20current%20state%20of%20thriving%20program&width=600&height=400&seq=timeline-2024-001&orientation=landscape',
     },
   ];
+
+  const displayBoardMembers =
+    boardMembers.length > 0 ? boardMembers : fallbackBoardMembers;
+  const displayTimeline =
+    timeline.length > 0 ? timeline : fallbackTimeline;
 
   const values = [
     {
@@ -151,170 +139,105 @@ export default function AboutPage() {
   return (
     <div className="pt-20">
       <div className="min-h-screen bg-white">
-        {/* Hero Section - Mobile-First Design */}
-        <section className="relative min-h-screen flex items-center overflow-hidden">
-          {/* Background Image - Full Screen on Mobile, Split on Desktop */}
-          <div className="absolute inset-0 md:hidden">
-            <img
-              src="https://readdy.ai/api/search-image?query=heartwarming%20scene%20of%20African%20educators%20and%20volunteers%20with%20Ugandan%20children%20in%20school%20setting%2C%20genuine%20smiles%20and%20connection%2C%20natural%20outdoor%20lighting%2C%20authentic%20community%20interaction%2C%20diverse%20group%20showing%20teamwork%20and%20care%2C%20documentary%20photography%20style%20capturing%20real%20moment%20of%20educational%20support&width=800&height=1000&seq=about-hero-001&orientation=portrait"
-              alt="Our Team"
-              className="w-full h-full object-cover object-center"
-              loading="eager"
-              decoding="async"
-            />
-            {/* Mobile Overlay Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-teal-900/80"></div>
-            {/* Mobile Pattern Overlay */}
-            <div className="absolute inset-0 opacity-20">
-  <div className="absolute inset-0 patterned-overlay"></div>
-</div>
-          </div>
-
-          {/* Desktop Layout - Split Screen */}
-          <div className="hidden md:grid md:grid-cols-2 w-full">
-            {/* Left Side - Brand Color */}
-            <div className="bg-teal-700 py-24 px-12 flex items-center">
-              <div className="max-w-xl">
-                <h1 className="text-6xl font-bold text-white mb-6">
-                  Educate an Orphan Uganda
-                </h1>
-                <div className="text-2xl text-teal-100 mb-12 font-light italic">
-                  Est. 2016
+        {/* Hero Section */}
+        <section
+          className="bg-[#f7f3e8] px-3 py-3 sm:px-5 sm:py-5 lg:min-h-[680px]"
+          aria-labelledby="about-hero-heading"
+        >
+          <div className="mx-auto grid max-w-[88rem] overflow-hidden rounded-[1.25rem] bg-white shadow-[0_20px_60px_-30px_rgba(15,90,82,0.35)] lg:min-h-[640px] lg:grid-cols-[43%_57%] lg:rounded-[2rem]">
+            <div className="order-2 flex items-center bg-[#f7f3e8] px-5 py-8 sm:px-8 sm:py-10 lg:order-1 lg:px-12 lg:py-14 xl:px-16">
+              <div className="w-full max-w-xl">
+                <div className="mb-7 flex items-center justify-between gap-4">
+                  <img
+                    src="/images/web-logo.png"
+                    alt="Educate an Orphan Uganda"
+                    className="h-16 w-16 object-contain sm:h-20 sm:w-20"
+                  />
+                  <span className="rounded-full border border-teal-700/15 bg-white px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-teal-800 shadow-sm sm:text-sm">
+                    Est. 2016
+                  </span>
                 </div>
 
-                <div className="space-y-8">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-amber-600 sm:text-sm">
+                  Our purpose
+                </p>
+                <h1
+                  id="about-hero-heading"
+                  className="text-balance text-[2.35rem] font-bold leading-[1.02] tracking-[-0.035em] text-teal-950 sm:text-5xl lg:text-[3.25rem] xl:text-[4rem]"
+                >
+                  Educate an Orphan Uganda
+                </h1>
+
+                <div className="my-7 h-px w-full bg-teal-900/10"></div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="text-xl font-semibold text-teal-100 mb-3 uppercase tracking-wide">
-                      Our Mission
-                    </h3>
-                    <p className="text-lg text-white/90 leading-relaxed">
+                    <div className="mb-2 flex items-center gap-2 text-teal-800">
+                      <i className="ri-target-line text-lg" aria-hidden="true"></i>
+                      <h2 className="font-bold">Our Mission</h2>
+                    </div>
+                    <p className="text-sm leading-6 text-gray-700 sm:text-[15px]">
                       To provide comprehensive educational support to orphaned
                       and vulnerable children in Uganda, ensuring access to
                       quality education and essential resources.
                     </p>
                   </div>
-
                   <div>
-                    <h3 className="text-xl font-semibold text-teal-100 mb-3 uppercase tracking-wide">
-                      Our Vision
-                    </h3>
-                    <p className="text-lg text-white/90 leading-relaxed">
+                    <div className="mb-2 flex items-center gap-2 text-teal-800">
+                      <i className="ri-eye-line text-lg" aria-hidden="true"></i>
+                      <h2 className="font-bold">Our Vision</h2>
+                    </div>
+                    <p className="text-sm leading-6 text-gray-700 sm:text-[15px]">
                       A Uganda where every child has equal access to quality
                       education and the opportunity to reach their full
                       potential.
                     </p>
                   </div>
                 </div>
+
+                <Link
+                  to="/get-involved"
+                  className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-teal-900/10 transition-colors duration-300 hover:bg-teal-800 sm:w-auto"
+                >
+                  Join Our Journey
+                  <i className="ri-arrow-right-line" aria-hidden="true"></i>
+                </Link>
               </div>
             </div>
 
-            {/* Right Side - Image */}
-            <div className="relative h-full min-h-[600px]">
-              <img
+            <div className="relative order-1 min-h-[300px] sm:min-h-[420px] lg:order-2 lg:min-h-0">
+              <OptimizedImage
                 src="https://readdy.ai/api/search-image?query=heartwarming%20scene%20of%20African%20educators%20and%20volunteers%20with%20Ugandan%20children%20in%20school%20setting%2C%20genuine%20smiles%20and%20connection%2C%20natural%20outdoor%20lighting%2C%20authentic%20community%20interaction%2C%20diverse%20group%20showing%20teamwork%20and%20care%2C%20documentary%20photography%20style%20capturing%20real%20moment%20of%20educational%20support&width=800&height=1000&seq=about-hero-001&orientation=portrait"
-                alt="Our Team"
-                className="w-full h-full object-cover object-top"
+                fallbackSrc="/images/home/hero-fallback.svg"
+                alt="Educators and volunteers supporting Ugandan children"
+                className="absolute inset-0 h-full w-full object-cover object-[center_35%]"
                 loading="eager"
-                decoding="async"
               />
-              <div className="absolute inset-0 bg-gradient-to-l from-transparent to-teal-700/20"></div>
-            </div>
-          </div>
-
-          {/* Mobile Content - Overlay on Image */}
-          <div className="relative z-10 md:hidden px-6 py-12 text-center">
-            {/* Floating Logo/Brand */}
-            <div className="mb-8">
-              {/* Mobile: Big logo on top */}
-              <div className="md:hidden mb-4">
-                <img
-                  src="/images/web-logo.png"
-                  alt="Educate an Orphan Uganda"
-                  className="w-48 h-48 mx-auto mb-2 object-contain"
-                  style={{ marginBottom: '-40px', marginTop: '-20px' }}
-                />
-                <h1 className="text-3xl font-bold text-white text-center">
-                  Educate an Orphan
-                </h1>
-                <div className="text-lg text-teal-100 text-center">Uganda</div>
-              </div>
-
-              {/* Desktop: Side-by-side layout */}
-              <div className="hidden md:inline-flex items-center gap-3 mb-4">
-                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30 p-2">
-                  <img
-                    src="/images/web-logo.png"
-                    alt="Educate an Orphan Uganda"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="text-left">
-                  <h1 className="text-3xl font-bold text-white">
-                    Educate an Orphan
-                  </h1>
-                  <div className="text-lg text-teal-100">Uganda</div>
-                </div>
-              </div>
-              <div className="inline-block px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20 mb-6">
-                <span className="text-teal-100 text-sm font-medium">
-                  Est. 2016
-                </span>
-              </div>
-            </div>
-
-            {/* Mission & Vision Cards */}
-            <div className="space-y-6 max-w-md mx-auto">
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition-all duration-300">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-amber-400/20 rounded-xl flex items-center justify-center">
-                    <i className="ri-target-line text-2xl text-amber-300"></i>
-                  </div>
-                  <h3 className="text-xl font-bold text-white">Our Mission</h3>
-                </div>
-                <p className="text-white/90 leading-relaxed text-sm">
-                  To provide comprehensive educational support to orphaned and
-                  vulnerable children in Uganda, ensuring access to quality
-                  education and essential resources.
+              <div className="absolute inset-0 bg-gradient-to-t from-teal-950/25 via-transparent to-transparent lg:bg-gradient-to-r lg:from-teal-950/15 lg:via-transparent lg:to-transparent"></div>
+              <div className="absolute bottom-4 left-4 rounded-xl border border-white/30 bg-teal-950/75 px-4 py-3 text-white backdrop-blur-md sm:bottom-6 sm:left-6">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 sm:text-xs">
+                  Community led
                 </p>
-              </div>
-
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition-all duration-300">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-teal-400/20 rounded-xl flex items-center justify-center">
-                    <i className="ri-eye-line text-2xl text-teal-300"></i>
-                  </div>
-                  <h3 className="text-xl font-bold text-white">Our Vision</h3>
-                </div>
-                <p className="text-white/90 leading-relaxed text-sm">
-                  A Uganda where every child has equal access to quality
-                  education and the opportunity to reach their full potential.
+                <p className="mt-1 text-sm font-semibold sm:text-base">
+                  Education. Dignity. Opportunity.
                 </p>
               </div>
             </div>
-
-            {/* Mobile CTA */}
-            <div className="mt-12">
-              <Link
-                to="/get-involved"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-400 to-orange-400 rounded-full text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-              >
-                <span>Join Our Journey</span>
-                <i className="ri-arrow-right-line"></i>
-              </Link>
-            </div>
-
-            {/* Floating Elements */}
-            <div className="absolute top-20 right-6 w-8 h-8 bg-amber-400/20 rounded-full blur-xl animate-pulse"></div>
-            <div className="absolute bottom-32 left-8 w-12 h-12 bg-teal-400/20 rounded-full blur-2xl animate-pulse delay-1000"></div>
-            <div className="absolute top-1/2 right-12 w-6 h-6 bg-white/10 rounded-full blur-lg animate-pulse delay-500"></div>
           </div>
         </section>
 
         {/* Story Timeline */}
-        <section className="py-12 md:py-24 px-4 md:px-6 bg-gray-50">
+        <section
+          id="journey"
+          className="scroll-mt-20 py-12 md:py-24 px-4 md:px-6 bg-gray-50"
+          aria-labelledby="journey-heading"
+        >
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12 md:mb-20">
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 md:mb-6">
+              <h2
+                id="journey-heading"
+                className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 md:mb-6"
+              >
                 Our Journey
               </h2>
               <p className="text-base md:text-xl text-gray-600 max-w-3xl mx-auto px-4">
@@ -330,7 +253,7 @@ export default function AboutPage() {
 
               {/* Timeline Items */}
               <div className="space-y-24">
-                {timeline.map((item, index) => (
+                {displayTimeline.map((item, index) => (
                   <div
                     key={index}
                     className={`relative flex items-center ${index % 2 === 0 ? 'flex-row' : 'flex-row-reverse'}`}
@@ -358,8 +281,11 @@ export default function AboutPage() {
                       className={`w-1/2 ${index % 2 === 0 ? 'pl-16' : 'pr-16'}`}
                     >
                       <div className="rounded-2xl overflow-hidden shadow-xl">
-                        <img
-                          src={item.image}
+                        <OptimizedImage
+                          src={
+                            item.image || '/images/home/hero-fallback.svg'
+                          }
+                          fallbackSrc="/images/home/hero-fallback.svg"
                           alt={item.title}
                           className="w-full h-64 object-cover object-top"
                         />
@@ -377,7 +303,7 @@ export default function AboutPage() {
 
               {/* Mobile Timeline Items */}
               <div className="space-y-8">
-                {timeline.map((item, index) => (
+                {displayTimeline.map((item, index) => (
                   <div key={index} className="relative pl-16">
                     {/* Timeline Node */}
                     <div className="absolute left-3.5 top-2 w-5 h-5 bg-teal-600 rounded-full border-4 border-white shadow-lg z-10"></div>
@@ -391,8 +317,11 @@ export default function AboutPage() {
                     <div className="bg-white rounded-xl shadow-md overflow-hidden">
                       {/* Image */}
                       <div className="w-full h-48">
-                        <img
-                          src={item.image}
+                        <OptimizedImage
+                          src={
+                            item.image || '/images/home/hero-fallback.svg'
+                          }
+                          fallbackSrc="/images/home/hero-fallback.svg"
                           alt={item.title}
                           className="w-full h-full object-cover object-top"
                         />
@@ -416,32 +345,74 @@ export default function AboutPage() {
         </section>
 
         {/* Board Members Section */}
-        <section className="py-24 px-6 bg-white">
+        <section
+          id="board"
+          className="scroll-mt-20 py-24 px-6 bg-white"
+          aria-labelledby="leadership-heading"
+        >
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-5xl font-bold text-gray-900 mb-6">
+              <h2
+                id="leadership-heading"
+                className="text-5xl font-bold text-gray-900 mb-6"
+              >
                 Leadership & Governance
               </h2>
               <div className="w-20 h-1 bg-teal-600 mx-auto"></div>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
-              {boardMembers.map((member, index) => (
-                <div
+              {displayBoardMembers.map((member, index) => (
+                <article
                   key={index}
-                  className="group relative rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer"
+                  tabIndex={0}
+                  role="button"
+                  aria-pressed={activeBoardMember === index}
+                  onClick={() =>
+                    setActiveBoardMember(current =>
+                      current === index ? null : index
+                    )
+                  }
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setActiveBoardMember(current =>
+                        current === index ? null : index
+                      );
+                    }
+                    if (event.key === 'Escape') {
+                      setActiveBoardMember(null);
+                    }
+                  }}
+                  className="group relative rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-4 transition-all duration-300 cursor-pointer"
+                  aria-label={`${member.name}, ${member.role}`}
                 >
                   <div className="aspect-square">
-                    <img
-                      src={member.image}
+                    <OptimizedImage
+                      src={
+                        member.image || '/images/home/hero-fallback.svg'
+                      }
+                      fallbackSrc="/images/home/hero-fallback.svg"
                       alt={member.name}
                       className="w-full h-full object-cover object-top"
                     />
                   </div>
 
                   {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-teal-900/0 group-hover:bg-teal-900/90 transition-all duration-300 flex items-center justify-center p-8">
-                    <div className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-center">
+                  <div
+                    className={`absolute inset-0 flex items-center justify-center p-8 transition-all duration-300 ${
+                      activeBoardMember === index
+                        ? 'bg-teal-900/90'
+                        : 'bg-teal-900/0 group-hover:bg-teal-900/90 group-focus:bg-teal-900/90'
+                    }`}
+                  >
+                    <div
+                      className={`text-white text-center transition-opacity duration-300 ${
+                        activeBoardMember === index
+                          ? 'opacity-100'
+                          : 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'
+                      }`}
+                    >
                       <h3 className="text-2xl font-bold mb-2">{member.name}</h3>
                       <p className="text-teal-200 mb-4 text-lg">
                         {member.role}
@@ -453,23 +424,36 @@ export default function AboutPage() {
                   </div>
 
                   {/* Default Info */}
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 group-hover:opacity-0 transition-opacity duration-300">
+                  <div
+                    className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 transition-opacity duration-300 ${
+                      activeBoardMember === index
+                        ? 'opacity-0'
+                        : 'opacity-100 group-hover:opacity-0 group-focus:opacity-0'
+                    }`}
+                  >
                     <h3 className="text-xl font-bold text-white mb-1">
                       {member.name}
                     </h3>
                     <p className="text-teal-200">{member.role}</p>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
         {/* Values Section */}
-        <section className="py-24 px-6 bg-amber-50">
+        <section
+          id="values"
+          className="scroll-mt-20 py-24 px-6 bg-amber-50"
+          aria-labelledby="values-heading"
+        >
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-5xl font-bold text-gray-900 mb-6">
+              <h2
+                id="values-heading"
+                className="text-5xl font-bold text-gray-900 mb-6"
+              >
                 Our Core Values
               </h2>
               <p className="text-xl text-gray-600 max-w-3xl mx-auto">

@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { getPrograms, getSuccessStories } from '../../services/api.ts';
+import {
+  getPrograms,
+  getSuccessStories,
+  getEvents,
+  getSchoolBuilding,
+  type Event,
+  type SchoolBuildingPhase,
+} from '../../services/api.ts';
 import { ProgramsStructuredData } from '../../components/seo/StructuredData.tsx';
 import { ImageWithFallback } from '../../components/common/ImageWithFallback.tsx';
 import { Program, SuccessStory } from '../../services/api.ts';
@@ -11,16 +18,39 @@ export default function ProgramsPage() {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [, setPrograms] = useState<Program[]>([]);
   const [successStories, setSuccessStories] = useState<SuccessStory[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [schoolBuildingPhases, setSchoolBuildingPhases] =
+    useState<SchoolBuildingPhase[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    getEvents()
+      .then(response => {
+        if (response.success && response.data) {
+          setEvents(response.data);
+        } else {
+          console.error('Failed to load events:', response.error);
+        }
+      })
+      .catch(error => console.error('Failed to load events:', error));
+
+    getSchoolBuilding()
+      .then(response => {
+        if (response.success && response.data) {
+          setSchoolBuildingPhases(response.data);
+        } else {
+          console.error('Failed to load school-building phases:', response.error);
+        }
+      })
+      .catch(error => console.error('Failed to load school-building phases:', error));
+
     const fetchData = async () => {
       try {
         setLoading(true);
         const [programsResponse, storiesResponse] = await Promise.all([
           getPrograms(),
-          getSuccessStories()
+          getSuccessStories(),
         ]);
 
         if (programsResponse.success && programsResponse.data) {
@@ -34,6 +64,7 @@ export default function ProgramsPage() {
         } else {
           console.error('Failed to load success stories:', storiesResponse.error);
         }
+
       } catch (err) {
         console.error('Error fetching data:', err);
         setError('Failed to load data');
@@ -180,6 +211,24 @@ export default function ProgramsPage() {
         'https://readdy.ai/api/search-image?query=professional%20corporate%20partnership%20event%20in%20Uganda%2C%20business%20people%20and%20community%20leaders%20networking%2C%20formal%20outdoor%20setting%20with%20branded%20materials%2C%20handshakes%20and%20collaboration%2C%20professional%20event%20photography%20showing%20partnership%20building&width=600&height=400&seq=event-gallery-004&orientation=landscape',
     },
   ];
+
+  const displayEventGallery =
+    events.length > 0
+      ? events.slice(0, 4).map(event => ({
+          title: event.title,
+          participants: event.participants || 'Open',
+          raised: event.raised || 'Updates soon',
+          image: event.image,
+        }))
+      : eventGallery;
+
+  const schoolBuildingPhase = schoolBuildingPhases
+    .slice()
+    .sort((a, b) => b.progress_percentage - a.progress_percentage)[0];
+  const schoolProgress = schoolBuildingPhase?.progress_percentage ?? null;
+  const schoolTarget = schoolBuildingPhase?.target_amount
+    ? `${schoolBuildingPhase.currency || 'UGX'} ${schoolBuildingPhase.target_amount.toLocaleString()}`
+    : null;
 
   return (
     <div className="pt-20">
@@ -353,7 +402,7 @@ export default function ProgramsPage() {
               {/* Right Column - Photo Gallery */}
               <div className="lg:col-span-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                  {eventGallery.map((event, index) => (
+                  {displayEventGallery.map((event, index) => (
                     <div
                       key={index}
                       className="group relative rounded-xl sm:rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 cursor-pointer"
@@ -410,14 +459,23 @@ export default function ProgramsPage() {
             {/* Progress Tracker */}
             <div className="mb-12 sm:mb-16">
               <div className="bg-gray-100 rounded-full h-5 sm:h-6 overflow-hidden mb-3 sm:mb-4">
-                <div className="school-progress-bar bg-gradient-to-r from-teal-600 to-amber-500 h-full rounded-full"></div>
+                <div
+                  className="school-progress-bar bg-gradient-to-r from-teal-600 to-amber-500 h-full rounded-full"
+                  style={{ width: `${schoolProgress ?? 0}%` }}
+                ></div>
               </div>
               <div className="flex justify-between text-xs sm:text-sm text-gray-600">
                 <span className="font-semibold text-teal-700">
-                  35% Complete
+                  {schoolProgress === null
+                    ? 'Progress pending'
+                    : `${schoolProgress}% Complete`}
                 </span>
                 <div>
-                  <span>Target: UGX 2.5 Billion</span>
+                  <span>
+                    {schoolTarget
+                      ? `Target: ${schoolTarget}`
+                      : 'Target pending'}
+                  </span>
                 </div>
               </div>
             </div>

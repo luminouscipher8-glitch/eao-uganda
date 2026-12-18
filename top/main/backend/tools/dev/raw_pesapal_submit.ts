@@ -3,6 +3,10 @@ import axios from 'axios';
 
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
 const env = process.env.PESAPAL_ENV || 'sandbox';
 const baseUrl = env === 'production' ? 'https://pay.pesapal.com/pesapalv3' : 'https://cybqa.pesapal.com/pesapalv3';
 

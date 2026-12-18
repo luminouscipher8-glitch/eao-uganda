@@ -1,36 +1,43 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This admin tool must not run in production');
+}
+
 dotenv.config();
 
 // ✅ Minimal user type
 type SupabaseUser = {
   id: string;
   email?: string;
+  app_metadata?: {
+    role?: string;
+    [key: string]: any;
+  };
   user_metadata?: {
     role?: string;
     [key: string]: any;
   };
 };
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const adminEmail = process.env.ADMIN_TEST_EMAIL;
+const adminPassword = process.env.ADMIN_TEST_PASSWORD;
+
+if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey || !adminEmail || !adminPassword) {
+  throw new Error('Missing required Supabase or admin test environment variables');
+}
 
 // ✅ Admin client (service role)
-const supabaseAdmin: SupabaseClient = createClient(
-  supabaseUrl,
-  supabaseServiceKey,
-  {
-    auth: { autoRefreshToken: false, persistSession: false },
-  }
-);
+const supabaseAdmin: SupabaseClient = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 // ✅ Auth client (for login testing)
-const supabaseAuth: SupabaseClient = createClient(
-  supabaseUrl,
-  supabaseAnonKey
-);
+const supabaseAuth: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
 
 async function createRealAdmin() {
   console.log('🔧 Creating real admin user...');
@@ -65,11 +72,13 @@ async function createRealAdmin() {
 
     // ✅ Fix: cast admin
     const { data: authData, error: authError } = await (supabaseAdmin.auth as any).admin.createUser({
-      email: 'admin@eao.ug',
-      password: 'Admin123456!',
+      email: adminEmail,
+      password: adminPassword,
       email_confirm: true,
-      user_metadata: {
+      app_metadata: {
         role: 'admin',
+      },
+      user_metadata: {
         name: 'EAO Admin',
         department: 'administration',
       },
@@ -89,7 +98,7 @@ async function createRealAdmin() {
         }
 
         const adminUser = usersData?.users?.find(
-          (u: SupabaseUser) => u.email === 'admin@eao.ug'
+          (u: SupabaseUser) => u.email === adminEmail
         );
 
         if (adminUser) {
@@ -110,33 +119,12 @@ async function createRealAdmin() {
       console.log('✅ Created new admin user');
     }
 
-    console.log('📝 Updating admin profile...');
-
-    const { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .upsert(
-        {
-          id: adminId,
-          email: 'admin@eao.ug',
-          role: 'admin',
-          name: 'EAO Admin',
-          department: 'administration',
-          updated_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-        },
-        { onConflict: 'id' }
-      );
-
-    if (profileError) {
-      console.log('⚠️ Profile update error:', profileError.message);
-    } else {
-      console.log('✅ Admin profile updated');
-    }
+    console.log('✅ Admin app_metadata role set to admin');
 
     console.log('\n🎉 ADMIN SETUP COMPLETE!');
     console.log('========================');
-    console.log('📧 Email: admin@eao.ug');
-    console.log('🔐 Password: Admin123456!');
+    console.log('📧 Email:', adminEmail);
+    console.log('🔐 Password: supplied securely through ADMIN_TEST_PASSWORD');
     console.log('🌐 Login URL: http://localhost:5173/admin/login');
 
     // ✅ Login test using anon client
@@ -144,8 +132,8 @@ async function createRealAdmin() {
 
     const { data: loginData, error: loginError } =
       await (supabaseAuth.auth as any).signInWithPassword({
-        email: 'admin@eao.ug',
-        password: 'Admin123456!',
+        email: adminEmail,
+        password: adminPassword,
       });
 
     if (loginError) {
@@ -153,7 +141,7 @@ async function createRealAdmin() {
     } else {
       console.log('✅ Login test successful');
       console.log('👤 User:', loginData.user?.email);
-      console.log('🔑 Role:', loginData.user?.user_metadata?.role);
+      console.log('🔑 Role:', loginData.user?.app_metadata?.role);
 
       // ✅ Fix signOut typing
       await (supabaseAuth.auth as any).signOut();
@@ -175,12 +163,6 @@ async function createRealAdmin() {
   }
 }
 
-createRealAdmin()
-  .then(() => {
-    console.log('\n✨ Setup process completed');
-    process.exit(0);
-  })
-  .catch((error) => {
-    console.error('💥 Fatal error:', error);
-    process.exit(1);
-  });
+createRealAdmin();
+
+export { supabaseAdmin, supabaseAuth, adminEmail, adminPassword };

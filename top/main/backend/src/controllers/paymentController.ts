@@ -1,7 +1,9 @@
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ApiResponse, AuthenticatedRequest } from '../types/index.js';
 import { pesapalService } from '../services/pesapalService.js';
-import { sendEmail } from '../services/emailService.js';
+import { reconcilePayment } from '../services/paymentReconciliation.js';
+import { recoverCheckoutTracking } from '../services/checkoutRecovery.js';
+import { deliverDonationReceipt } from '../services/receiptService.js';
 import { DatabaseService } from '../services/database.js';
 import { calculateShopCart } from '../services/shopCatalog.js';
 import { Request, Response } from 'express';
@@ -10,29 +12,6 @@ import { Request, Response } from 'express';
 const db = new DatabaseService();
 
 export class PaymentController {
-  private async reconcileCompletedDonation(
-    payment: any,
-    paymentMethod?: string
-  ): Promise<void> {
-    if (payment.type !== 'DONATION') {
-      return;
-    }
-
-    const metadata = payment.metadata || {};
-
-    await db.upsertDonationForPayment(payment.id, {
-      amount: payment.amount,
-      currency: payment.currency,
-      status: 'completed',
-      donor_name: metadata.donorName || undefined,
-      donor_email: metadata.donorEmail || undefined,
-      donor_phone: metadata.donorPhone || undefined,
-      message: metadata.message || undefined,
-      campaign: metadata.campaign || undefined,
-      payment_method: paymentMethod || 'pesapal',
-      is_recurring: false,
-    });
-  }
 
   /**
    * Create donation payment
@@ -43,6 +22,10 @@ export class PaymentController {
     // Validate input
     if (!amount || amount <= 0) {
       throw new AppError('Valid donation amount is required', 400);
+    }
+
+    if (!donorEmail && !donorPhone) {
+      throw new AppError('An email address or phone number is required for payment', 400);
     }
 
     // Handle recurring donations - not currently supported
@@ -86,13 +69,12 @@ export class PaymentController {
       const pesapalResponse = await pesapalService.submitPayment({
         amount: amount as number,
         currency,
-        email: donorEmail || 'donor@eao-uganda.org',
+        email: donorEmail || '',
         phone_number: donorPhone,
-        first_name: donorName?.split(' ')[0] || 'Anonymous',
-        last_name: donorName?.split(' ').slice(1).join(' ') || 'Donor',
-        callback_url: `${backendBaseUrl}/api/payments/pesapal/ipn`,
-        redirect_url: `${frontendBaseUrl}/donation/success?tracking_id={{order_tracking_id}}`,
-        description: message || 'Support our mission to educate orphans in Uganda',
+        first_name: donorName?.split(' ')[0] || '',
+        last_name: donorName?.split(' ').slice(1).join(' ') || '',
+        callback_url: `${backendBaseUrl}/api/payments/pesapal/callback`,
+        description: (message || 'Support our mission to educate orphans in Uganda').slice(0, 100),
         reference: merchantReference,
       });
 
@@ -115,15 +97,11 @@ export class PaymentController {
     } catch (err: any) {
       console.error('Failed to create donation payment:', err);
 
-      // Return structured error with status and details
-      const statusCode = err.status || 500;
       const response: ApiResponse = {
         success: false,
-        message: err.message || 'Failed to create donation payment',
-        ...(process.env.NODE_ENV === 'development' && { details: err.details }),
+        message: 'Failed to create donation payment',
       };
-
-      res.status(statusCode).json(response);
+      res.status(502).json(response);
       return;
     }
   });
@@ -195,8 +173,7 @@ export class PaymentController {
         phone_number: customerInfo.phone,
         first_name: customerInfo.firstName,
         last_name: customerInfo.lastName,
-        callback_url: `${backendBaseUrl}/api/payments/pesapal/ipn`,
-        redirect_url: `${frontendBaseUrl}/shop/success?tracking_id={{order_tracking_id}}`,
+        callback_url: `${backendBaseUrl}/api/payments/pesapal/callback`,
         description: `Order for ${cartItems.length} items from EAO Shop`,
         reference: merchantReference,
       });
@@ -224,44 +201,53 @@ export class PaymentController {
     }
   });
 
+  /** Redirect the donor or customer after Pesapal's browser callback. */
+  handlePesapalCallback = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const trackingId = req.query.OrderTrackingId;
+    const reference = req.query.OrderMerchantReference;
+    if (typeof trackingId !== 'string' || typeof reference !== 'string') {
+      throw new AppError('Missing payment callback parameters', 400);
+    }
+    let payment = await db.getPaymentByTrackingId(trackingId);
+    if (!payment) {
+      try { payment = (await recoverCheckoutTracking(reference, trackingId)).payment; }
+      catch { throw new AppError('Payment could not be verified', 404); }
+    }
+    if (payment.merchant_reference !== reference) throw new AppError('Payment not found', 404);
+    const base = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const path = payment.type === 'SHOP' ? '/shop/success' : '/donation/success';
+    const target = new URL(path, base);
+    target.searchParams.set('tracking_id', trackingId);
+    res.redirect(303, target.toString());
+  });
+
   /**
    * Get payment status
    */
   getPaymentStatus = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const { tracking_id } = req.query as { tracking_id?: string };
 
-    if (!tracking_id) {
+    if (!tracking_id || typeof tracking_id !== 'string') {
       throw new AppError('Tracking ID is required', 400);
     }
 
     try {
       // Get payment from database
-      const payment = await db.getPaymentByTrackingId(tracking_id as string);
+      let payment = await db.getPaymentByTrackingId(tracking_id as string);
       
       if (!payment) {
         throw new AppError('Payment not found', 404);
       }
 
-      // If payment is still pending, check with Pesapal
+      // Terminal states are already persisted. Only pending payments need a
+      // provider lookup and the verified reconciliation flow.
       if (payment.status === 'PENDING') {
         const pesapalStatus = await pesapalService.getTransactionStatus(tracking_id as string);
         
-        // Update payment status based on Pesapal response
-        const newStatus = pesapalStatus.status === 'COMPLETED' ? 'COMPLETED' : 
-                        pesapalStatus.status === 'FAILED' ? 'FAILED' : 'PENDING';
-        
-        const transitionedPayment = await db.transitionPaymentFromPending(payment.id, {
-          status: newStatus,
-          pesapal_status: pesapalStatus.status,
-          payment_method: pesapalStatus.payment_method,
-        });
-        
-        payment.status = newStatus;
-        payment.pesapal_status = pesapalStatus.status;
-        payment.payment_method = pesapalStatus.payment_method;
-
-        if (newStatus === 'COMPLETED' && transitionedPayment) {
-          await this.reconcileCompletedDonation(payment, pesapalStatus.payment_method);
+        payment = await reconcilePayment(payment.id, pesapalStatus);
+        if (payment.status === 'COMPLETED' && payment.type === 'DONATION') {
+          try { await deliverDonationReceipt(payment.id); }
+          catch (error) { console.error('Receipt delivery queued for retry'); }
         }
       }
 
@@ -282,6 +268,7 @@ export class PaymentController {
       res.status(200).json(response);
       return;
     } catch (error) {
+      if (error instanceof AppError) throw error;
       console.error('Failed to get payment status:', error);
       throw new AppError('Failed to get payment status', 500);
     }
@@ -291,91 +278,38 @@ export class PaymentController {
    * Pesapal IPN/Webhook handler
    */
   handlePesapalIPN = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const { OrderTrackingId, OrderMerchantReference, OrderNotificationType } = req.query as { 
+    const { OrderTrackingId, OrderMerchantReference, OrderNotificationType } = { ...req.query, ...req.body } as {
       OrderTrackingId?: string; 
       OrderMerchantReference?: string; 
       OrderNotificationType?: string; 
     };
 
-    if (!OrderTrackingId || !OrderMerchantReference) {
+    if (typeof OrderTrackingId !== 'string' || typeof OrderMerchantReference !== 'string') {
       throw new AppError('Missing required IPN parameters', 400);
     }
 
     try {
-      // Get payment from database
-      const payment = await db.getPaymentByTrackingId(OrderTrackingId as string);
-      
+      // A provider-verified callback can repair a tracking ID lost during setup.
+      let payment = await db.getPaymentByTrackingId(OrderTrackingId);
+      let pesapalStatus;
       if (!payment) {
-        console.warn(`Payment not found for tracking ID: ${OrderTrackingId}`);
-        // Return 500 for processing failure
-        res.status(200).json({
-          orderNotificationType: OrderNotificationType || 'IPNCHANGE',
-          orderTrackingId: OrderTrackingId,
-          orderMerchantReference: OrderMerchantReference,
-          status: 500
-        });
-        return;
+        const recovered = await recoverCheckoutTracking(OrderMerchantReference, OrderTrackingId);
+        payment = recovered.payment;
+        pesapalStatus = recovered.status;
       }
-
       if (payment.merchant_reference !== OrderMerchantReference) {
         throw new AppError('Payment merchant reference mismatch', 400);
       }
+      // Callback parameters are not proof of payment; use Pesapal's status.
+      pesapalStatus ||= await pesapalService.getTransactionStatus(OrderTrackingId);
 
-      // Verify with Pesapal to prevent spoofing and get authoritative status
-      const pesapalStatus = await pesapalService.getTransactionStatus(OrderTrackingId as string);
-
-      if (
-        Number.isFinite(pesapalStatus.amount) &&
-        pesapalStatus.amount > 0 &&
-        Number(pesapalStatus.amount) !== Number(payment.amount)
-      ) {
-        throw new AppError('Payment amount mismatch', 400);
+      const reconciled = await reconcilePayment(payment.id, pesapalStatus);
+      if (reconciled.type === 'DONATION' && reconciled.status === 'COMPLETED') {
+        try { await deliverDonationReceipt(reconciled.id); }
+        catch (error) { console.error('Receipt delivery queued for retry'); }
       }
 
-      if (pesapalStatus.currency && pesapalStatus.currency !== payment.currency) {
-        throw new AppError('Payment currency mismatch', 400);
-      }
-      
-      // Update payment status
-      const newStatus = pesapalStatus.status === 'COMPLETED' ? 'COMPLETED' : 
-                      pesapalStatus.status === 'FAILED' ? 'FAILED' : 'PENDING';
-      
-      const transitionedPayment = await db.transitionPaymentFromPending(payment.id, {
-        status: newStatus,
-        pesapal_status: pesapalStatus.status,
-        payment_method: pesapalStatus.payment_method,
-      });
-
-      // If this is a donation and it's completed, trigger receipt email
-        if (payment.type === 'DONATION' && newStatus === 'COMPLETED' && transitionedPayment) {
-          const metadata = payment.metadata || {};
-
-          await this.reconcileCompletedDonation(payment, pesapalStatus.payment_method);
-
-          try {
-            const donorEmail = metadata.donorEmail;
-            const donorName = metadata.donorName || 'Donor';
-            if (donorEmail) {
-              const subject = `Donation receipt - ${payment.merchant_reference}`;
-              const html = `<p>Dear ${donorName},</p><p>Thank you for your donation of ${payment.amount} ${payment.currency}. Your reference is ${payment.merchant_reference}.</p><p>Sincerely,<br/>EAO</p>`;
-              const result = await sendEmail({ to: donorEmail, subject, html });
-              console.log('Donation receipt send result:', result);
-            } else {
-              console.log('Donation completed but no donor email present; skipping receipt.');
-            }
-          } catch (err) {
-            console.error('Failed to send donation receipt:', err);
-          }
-        }
-
-      // If this is a shop order and it's completed, update order status
-      if (payment.type === 'SHOP' && newStatus === 'COMPLETED' && transitionedPayment) {
-        await db.updateOrderByPaymentId(payment.id, {
-          status: 'CONFIRMED',
-        });
-      }
-
-      console.log(`IPN processed: ${OrderTrackingId} -> ${newStatus}`);
+      console.log(`IPN processed: ${OrderTrackingId} -> ${reconciled.status}`);
       
       // Respond with Pesapal's expected JSON format
       res.status(200).json({

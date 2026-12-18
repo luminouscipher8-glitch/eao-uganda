@@ -10,6 +10,14 @@ describe('AuthContext role trust model', () => {
     ).toBe('admin');
   });
 
+  it('accepts authenticated only from app metadata', () => {
+    expect(
+      getEffectiveRole({
+        app_metadata: { role: 'authenticated' },
+      })
+    ).toBe('authenticated');
+  });
+
   it('ignores a role set only in user metadata', () => {
     expect(
       getEffectiveRole({
@@ -18,11 +26,19 @@ describe('AuthContext role trust model', () => {
     ).toBeNull();
   });
 
-  it('keeps a direct role value only when it is trusted', () => {
+  it('ignores a top-level role fallback', () => {
     expect(
       getEffectiveRole({
         role: 'admin',
       })
-    ).toBe('admin');
+    ).toBeNull();
+  });
+
+  it('does not use app_metadata authenticated as admin authorization', () => {
+    expect(
+      getEffectiveRole({
+        app_metadata: { role: 'authenticated' },
+      }) === 'admin'
+    ).toBe(false);
   });
 });

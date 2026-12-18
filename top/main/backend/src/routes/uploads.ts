@@ -152,7 +152,7 @@ router.post('/', upload.single('file'), validateUploadParams, asyncHandler(async
     console.error('Upload error:', error);
     const response: ApiResponse = {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to upload file'
+      error: 'Failed to upload file'
     };
     res.status(500).json(response);
     return;
@@ -229,7 +229,7 @@ router.delete('/delete', asyncHandler(async (req: any, res: Response) => {
     console.error('Delete error:', error);
     const response: ApiResponse = {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete file'
+      error: 'Failed to delete file'
     };
     return res.status(500).json(response);
   }
@@ -304,8 +304,8 @@ router.get('/info', asyncHandler(async (req: any, res: Response) => {
         path: path,
         size: fileInfo.size,
         contentType: fileInfo.contentType,
-        url: `https://your-supabase-project.supabase.co/storage/v1/object/public/eao-uploads/${path}`,
-        uploadedAt: new Date().toISOString()
+        url: fileInfo.url,
+        uploadedAt: fileInfo.uploadedAt
       }
     };
 
@@ -316,7 +316,7 @@ router.get('/info', asyncHandler(async (req: any, res: Response) => {
 
     const response: ApiResponse = {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to get file information'
+      error: 'Failed to get file information'
     };
 
     return res.status(500).json(response);

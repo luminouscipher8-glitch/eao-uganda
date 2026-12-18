@@ -1,0 +1,12 @@
+# Example only: this file is inert until an operator installs and enables it.
+[Unit]
+Description=Check for stale EAO checkouts every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00,15,30,45:00
+Persistent=true
+AccuracySec=1min
+Unit=eao-checkout-alert.service
+
+[Install]
+WantedBy=timers.target

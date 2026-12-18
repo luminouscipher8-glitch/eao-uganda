@@ -9,7 +9,7 @@ import {
   Users
 } from 'lucide-react';
 import { useAdminApi } from '../../hooks/useAdminApi.js';
-import { SuccessStory, SuccessStoryFormData } from '../../services/adminApi.tsx';
+import type { SuccessStory, SuccessStoryFormData } from '../../services/adminApi.ts';
 import Modal from './Modal.tsx';
 
 const categoryIcons = {
@@ -55,7 +55,7 @@ export default function SuccessStoryModal({
 
   const [formData, setFormData] = useState<SuccessStoryFormData>({
     student_name: '',
-    age: 0,
+    age: null,
     story: '',
     impact: '',
     category: 'education',
@@ -82,7 +82,7 @@ export default function SuccessStoryModal({
   const resetForm = () => {
     setFormData({
       student_name: '',
-      age: 0,
+      age: null,
       story: '',
       impact: '',
       category: 'education',
@@ -128,8 +128,8 @@ export default function SuccessStoryModal({
       newErrors.student_name = 'Student name is required';
     }
 
-    if (formData.age < 5 || formData.age > 25) {
-      newErrors.age = 'Age must be between 5 and 25';
+    if (formData.age !== null && (!Number.isInteger(formData.age) || formData.age < 5 || formData.age > 25)) {
+      newErrors.age = 'Age must be a whole number between 5 and 25';
     }
 
     if (!formData.story.trim()) {
@@ -263,8 +263,12 @@ export default function SuccessStoryModal({
                     {formData.student_name || 'Student Name'}
                   </h3>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <span>Age {formData.age || 0}</span>
-                    <span>•</span>
+                    {formData.age !== null && (
+                      <>
+                        <span>Age {formData.age}</span>
+                        <span>•</span>
+                      </>
+                    )}
                     <span className="px-2 py-1 bg-teal-100 text-teal-700 rounded-full text-xs">
                       {formData.category}
                     </span>
@@ -310,18 +314,18 @@ export default function SuccessStoryModal({
 
                   <div>
                     <label htmlFor="age" className="block text-sm font-medium text-gray-700 mb-2">
-                      Age <span className="text-red-500">*</span>
+                      Age (optional)
                     </label>
                     <input
                       type="number"
                       id="age"
                       min="5"
                       max="25"
-                      value={formData.age}
+                      value={formData.age ?? ''}
                       onChange={(e) =>
                         setFormData((prev: SuccessStoryFormData) => ({
                           ...prev,
-                          age: parseInt(e.target.value, 10) || 0,
+                          age: e.target.value === '' ? null : Number(e.target.value),
                         }))
                       }
                       className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 sm:text-sm ${

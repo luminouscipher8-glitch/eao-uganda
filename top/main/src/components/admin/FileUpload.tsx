@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Upload, X } from 'lucide-react';
-import { supabase } from '../../contexts/AuthContext.tsx';
+import { supabase } from '../../lib/supabaseClient.ts';
 
 interface FileUploadProps {
   label: string;
@@ -55,6 +55,12 @@ export default function FileUpload({
     setError('');
 
     try {
+      if (!supabase) {
+        setError('Protected features are disabled because Supabase configuration is missing.');
+        setIsUploading(false);
+        return;
+      }
+
       const session = await supabase.auth.getSession();
       const token = session?.data.session?.access_token;
 

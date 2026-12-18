@@ -12,7 +12,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children, 
   requireAdmin = true 
 }) => {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, loading, isAdmin, configurationError } = useAuth();
   const location = useLocation();
 
   // Show loading spinner while checking auth
@@ -49,6 +49,18 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
         }} 
         replace 
       />
+    );
+  }
+
+  // Show configuration error if exists
+  if (configurationError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="max-w-lg w-full bg-white border border-red-200 rounded-lg p-6 text-center">
+          <h1 className="text-xl font-semibold text-red-800 mb-2">Admin configuration error</h1>
+          <p className="text-sm text-red-700">{configurationError}</p>
+        </div>
+      </div>
     );
   }
 

@@ -1,6 +1,7 @@
 import React, { lazy } from 'react';
 import { RouteObject } from 'react-router-dom';
 import SuspenseWrapper from '../components/common/SuspenseWrapper.tsx';
+import { ProtectedRoute } from '../components/admin/ProtectedRoute.tsx';
 
 // Lazy loaded components with error boundaries
 const HomePage = lazy(() => import('../pages/home/page.tsx'));
@@ -24,11 +25,19 @@ const ShopSuccessPage = lazy(() => import('../pages/shop/success.tsx'));
 const BlogPage = lazy(() => import('../pages/blog/page.tsx'));
 const BlogPostPage = lazy(() => import('../pages/blog/[id]/page.tsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFound.tsx'));
+const PrivacyPage = lazy(() => import('../pages/privacy/page.tsx'));
+const TermsPage = lazy(() => import('../pages/terms/page.tsx'));
 
 // Admin routes
 const AdminLogin = lazy(() => import('../pages/admin/login/page.tsx'));
 const AdminDashboard = lazy(() => import('../pages/admin/dashboard/page.tsx'));
 const AdminPrograms = lazy(() => import('../pages/admin/programs/page.tsx'));
+const AdminNews = lazy(() => import('../pages/admin/news/page.tsx'));
+const AdminContacts = lazy(() => import('../pages/admin/contacts/page.tsx'));
+const AdminDonations = lazy(() => import('../pages/admin/donations/page.tsx'));
+const AdminVolunteers = lazy(() => import('../pages/admin/volunteers/page.tsx'));
+const AdminSettings = lazy(() => import('../pages/admin/settings/page.tsx'));
+
 // Route metadata for SEO and analytics
 const routeMeta: Record<string, { title: string; description: string }> = {
   '/': {
@@ -95,6 +104,10 @@ const routeMeta: Record<string, { title: string; description: string }> = {
     title: 'Page Not Found | Educate an Orphan Uganda',
     description: 'Lost? Every journey leads to growth and education.',
   },
+  '*': {
+    title: 'Page Not Found | Educate an Orphan Uganda',
+    description: 'The requested page could not be found.',
+  },
   // Admin routes
   '/admin/login': {
     title: 'Admin Login | Educate an Orphan Uganda',
@@ -125,6 +138,18 @@ const routeMeta: Record<string, { title: string; description: string }> = {
     title: 'Volunteers Management | Admin',
     description: 'Manage volunteer applications',
   },
+  '/admin/settings': {
+    title: 'Settings Management | Admin',
+    description: 'Manage site settings and configurations',
+  },
+  '/privacy': {
+    title: 'Privacy Policy | Educate an Orphan Uganda',
+    description: 'How Educate an Orphan Uganda collects, uses, and protects personal information.',
+  },
+  '/terms': {
+    title: 'Terms of Service | Educate an Orphan Uganda',
+    description: 'Terms governing use of the Educate an Orphan Uganda website and services.',
+  },
 };
 
 const createRoute = (
@@ -133,6 +158,18 @@ const createRoute = (
 ): RouteObject => ({
   path,
   element: <SuspenseWrapper>{React.createElement(element)}</SuspenseWrapper>,
+});
+
+const createAdminRoute = (
+  path: string,
+  element: React.ComponentType
+): RouteObject => ({
+  path,
+  element: (
+    <ProtectedRoute>
+      <SuspenseWrapper>{React.createElement(element)}</SuspenseWrapper>
+    </ProtectedRoute>
+  ),
 });
 
 const routes: RouteObject[] = [
@@ -152,11 +189,19 @@ const routes: RouteObject[] = [
   createRoute('/shop/success', ShopSuccessPage),
   createRoute('/blog', BlogPage),
   createRoute('/blog/:id', BlogPostPage),
+  createRoute('/privacy', PrivacyPage),
+  createRoute('/terms', TermsPage),
   createRoute('/notfound', NotFoundPage),
   // Admin routes
   createRoute('/admin/login', AdminLogin),
-  createRoute('/admin', AdminDashboard),
-  createRoute('/admin/programs', AdminPrograms)
+  createAdminRoute('/admin', AdminDashboard),
+  createAdminRoute('/admin/programs', AdminPrograms),
+  createAdminRoute('/admin/news', AdminNews),
+  createAdminRoute('/admin/contacts', AdminContacts),
+  createAdminRoute('/admin/donations', AdminDonations),
+  createAdminRoute('/admin/volunteers', AdminVolunteers),
+  createAdminRoute('/admin/settings', AdminSettings),
+  createRoute('*', NotFoundPage),
 ];
 
 export { routeMeta };

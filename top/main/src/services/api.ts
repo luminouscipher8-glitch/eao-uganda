@@ -142,6 +142,24 @@ export const getEvents = async (): Promise<ApiResponse<Event[]>> => {
   return apiRequest('/api/events');
 };
 
+export interface SchoolBuildingPhase {
+  id: string;
+  title: string;
+  description: string;
+  phase: string;
+  status: string;
+  progress_percentage: number;
+  target_amount: number | null;
+  raised_amount: number | null;
+  currency: string | null;
+  image: string | null;
+  is_featured: boolean;
+}
+
+export const getSchoolBuilding = async (): Promise<ApiResponse<SchoolBuildingPhase[]>> => {
+  return apiRequest('/api/school-building');
+};
+
 // Get success stories
 export interface SuccessStory {
   id: string;
@@ -155,6 +173,47 @@ export interface SuccessStory {
 
 export const getSuccessStories = async (): Promise<ApiResponse<SuccessStory[]>> => {
   return apiRequest('/api/success-stories');
+};
+
+export interface ImpactStats {
+  childrenEducated: number;
+  districts: number;
+  yearsOfService: number;
+  transparencyScore: number;
+  hasImpactData: boolean;
+}
+
+export const getImpactStats = async (): Promise<ApiResponse<ImpactStats>> => {
+  return apiRequest('/api/impact');
+};
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  image?: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface TimelineEvent {
+  id: string;
+  year: string;
+  title: string;
+  description: string;
+  image?: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface AboutContent {
+  teamMembers: TeamMember[];
+  timelineEvents: TimelineEvent[];
+}
+
+export const getAboutContent = async (): Promise<ApiResponse<AboutContent>> => {
+  return apiRequest('/api/about');
 };
 
 // Get financial reports
@@ -182,7 +241,10 @@ export default {
   subscribeNewsletter,
   getPrograms,
   getEvents,
+  getSchoolBuilding,
   getSuccessStories,
+  getImpactStats,
+  getAboutContent,
   getFinancialReports,
   healthCheck,
 };

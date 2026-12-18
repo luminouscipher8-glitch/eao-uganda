@@ -149,7 +149,7 @@ export default function ShopPage() {
       console.error('Checkout error:', error);
       toast.error(
         'Checkout Error',
-        'Failed to process your order. Please try again.'
+        error instanceof Error ? error.message : 'Unable to process your order. Contact support before starting another payment.'
       );
     } finally {
       setIsSubmitting(false);

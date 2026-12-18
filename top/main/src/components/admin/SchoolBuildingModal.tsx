@@ -60,7 +60,8 @@ export default function SchoolBuildingModal({
     start_date: '',
     end_date: '',
     budget: 0,
-    progress: 0,
+    progress_percentage: 0,
+    is_featured: false,
     image: '',
   });
 
@@ -88,7 +89,8 @@ export default function SchoolBuildingModal({
       start_date: '',
       end_date: '',
       budget: 0,
-      progress: 0,
+      progress_percentage: 0,
+      is_featured: false,
       image: '',
     });
     setImagePreview('');
@@ -108,10 +110,11 @@ export default function SchoolBuildingModal({
           description: building.description,
           phase: building.phase,
           status: building.status,
-          start_date: building.start_date || '',
-          end_date: building.end_date || '',
+          start_date: building.start_date?.slice(0, 10) || '',
+          end_date: building.end_date?.slice(0, 10) || '',
           budget: building.budget || 0,
-          progress: building.progress || 0,
+          progress_percentage: building.progress_percentage ?? 0,
+          is_featured: building.is_featured,
           image: building.image || '',
         });
         setImagePreview(building.image || '');
@@ -146,8 +149,8 @@ export default function SchoolBuildingModal({
       newErrors.budget = 'Budget cannot be negative';
     }
 
-    if ((formData.progress ?? 0) < 0 || (formData.progress ?? 0) > 100) {
-      newErrors.progress = 'Progress must be between 0 and 100';
+    if ((formData.progress_percentage ?? 0) < 0 || (formData.progress_percentage ?? 0) > 100) {
+      newErrors.progress_percentage = 'Progress must be between 0 and 100';
     }
 
     setErrors(newErrors);
@@ -290,12 +293,12 @@ export default function SchoolBuildingModal({
               <div className="space-y-2">
                 <div className="flex justify-between text-xs text-gray-600">
                   <span>Progress</span>
-                  <span className="font-medium">{formData.progress || 0}%</span>
+                  <span className="font-medium">{formData.progress_percentage || 0}%</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
                   <div
                     className="bg-amber-500 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${formData.progress || 0}%` }}
+                    style={{ width: `${formData.progress_percentage || 0}%` }}
                   ></div>
                 </div>
                 <div className="text-xs text-gray-600">
@@ -456,11 +459,11 @@ export default function SchoolBuildingModal({
                       id="progress"
                       min="0"
                       max="100"
-                      value={formData.progress || 0}
+                      value={formData.progress_percentage || 0}
                       onChange={(e) =>
                         setFormData((prev: SchoolBuildingFormData) => ({
                           ...prev,
-                          progress: parseInt(e.target.value, 10),
+                          progress_percentage: parseInt(e.target.value, 10),
                         }))
                       }
                       className="w-full"
@@ -468,12 +471,12 @@ export default function SchoolBuildingModal({
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">0%</span>
                       <span className="font-medium text-amber-600">
-                        {formData.progress || 0}%
+                        {formData.progress_percentage || 0}%
                       </span>
                       <span className="text-gray-600">100%</span>
                     </div>
-                    {errors.progress && (
-                      <p className="mt-1 text-sm text-red-600">{errors.progress}</p>
+                    {errors.progress_percentage && (
+                      <p className="mt-1 text-sm text-red-600">{errors.progress_percentage}</p>
                     )}
                   </div>
                 </div>
@@ -500,6 +503,29 @@ export default function SchoolBuildingModal({
                     <option value="completed">Completed</option>
                     <option value="delayed">Delayed</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Public Programs Page
+                  </label>
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(formData.is_featured)}
+                    onClick={() =>
+                      setFormData((prev: SchoolBuildingFormData) => ({
+                        ...prev,
+                        is_featured: !prev.is_featured,
+                      }))
+                    }
+                    className={`px-3 py-2 rounded-md text-sm font-medium border transition-colors ${
+                      formData.is_featured
+                        ? 'bg-teal-100 text-teal-700 border-teal-200'
+                        : 'bg-gray-100 text-gray-700 border-gray-200'
+                    }`}
+                  >
+                    {formData.is_featured ? 'Shown publicly' : 'Hidden from public'}
+                  </button>
                 </div>
 
                 <div>

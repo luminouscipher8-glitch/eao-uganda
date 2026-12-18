@@ -5,6 +5,7 @@ import { toast } from '../../components/common/Toast.tsx';
 import { useAnalyticsContext } from '../../components/providers/AnalyticsProvider.tsx';
 import { pollPaymentStatus, getTrackingIdFromUrl } from '../../services/pesapalApi.ts';
 import { PaymentStatusResponse } from '../../services/pesapalApi.ts';
+import { finishCheckout } from '../../services/checkoutKey.js';
 
 export default function ShopSuccessPage() {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatusResponse | null>(null);
@@ -48,6 +49,7 @@ export default function ShopSuccessPage() {
       2000 // interval (2 seconds)
     )
       .then((finalStatus) => {
+        finishCheckout('shop', trackingId);
         setPaymentStatus(finalStatus);
         setIsPolling(false);
         setLoading(false);

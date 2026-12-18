@@ -67,11 +67,6 @@ export const errorHandler = (
     error: message,
   };
 
-  // Include stack trace in development
-  if (process.env.NODE_ENV === 'development') {
-    (response as any).stack = error.stack;
-  }
-
   res.status(statusCode).json(response);
 };
 

@@ -223,6 +223,11 @@ export function Counter({
   const [count, setCount] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCount(end);
+      return;
+    }
+
     const startTimer = setTimeout(() => {
       const startTime = Date.now();
       const endTime = startTime + duration;

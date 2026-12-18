@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 
 interface OptimizedImageProps {
   src: string;
+  fallbackSrc?: string;
   alt: string;
   width?: number;
   height?: number;
@@ -17,6 +18,7 @@ interface OptimizedImageProps {
 
 export default function OptimizedImage({
   src,
+  fallbackSrc,
   alt,
   width,
   height,
@@ -81,6 +83,15 @@ export default function OptimizedImage({
   };
 
   const handleError = () => {
+    if (fallbackSrc && currentSrc === fallbackSrc) {
+      setHasError(true);
+      return;
+    }
+    if (fallbackSrc && currentSrc !== fallbackSrc) {
+      setCurrentSrc(fallbackSrc);
+      setHasError(false);
+      return;
+    }
     if (currentSrc !== fallback) {
       // Fallback to original image if WebP fails
       setCurrentSrc(fallback);

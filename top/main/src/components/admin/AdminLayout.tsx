@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useLocation, Outlet } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext.tsx';
 import {
   LayoutDashboard,
   BookOpen,
@@ -18,7 +19,10 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout, user } = useAuth();
 
   const navigation = [
     {
@@ -43,6 +47,18 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       current: location.pathname.startsWith('/admin/settings')
     }
   ];
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+
+    setIsSigningOut(true);
+    try {
+      await logout();
+      navigate('/admin/login', { replace: true });
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -140,7 +156,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 truncate">Admin User</p>
-                <p className="text-xs text-gray-500 truncate">admin@eao.ug</p>
+                <p className="text-xs text-gray-500 truncate">{user?.email || 'Signed-in administrator'}</p>
               </div>
             </div>
             <div className="space-y-1">
@@ -151,9 +167,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 <ExternalLink className="mr-3 h-4 w-4 text-gray-400" />
                 View Website
               </Link>
-              <button className="flex items-center w-full px-3 py-2 text-sm font-medium text-red-600 rounded-lg hover:bg-red-50 transition-colors">
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className="flex items-center w-full px-3 py-2 text-sm font-medium text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 <LogOut className="mr-3 h-4 w-4" />
-                Sign Out
+                {isSigningOut ? 'Signing Out...' : 'Sign Out'}
               </button>
             </div>
           </div>

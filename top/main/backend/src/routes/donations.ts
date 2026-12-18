@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { body } from '../middleware/validation.js';
+import { body, rejectInvalidRequest, requirePaymentsEnabled } from '../middleware/validation.js';
 import { PaymentController } from '../controllers/paymentController.js';
+import { createDonationCheckout } from '../controllers/checkoutController.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
@@ -8,13 +9,13 @@ const paymentController = new PaymentController();
 
 // Validation middleware for donation creation
 const createDonationValidation = [
-  body('amount').isFloat({ min: 1 }).withMessage('Amount must be greater than 0'),
+  body('amount').isFloat({ min: 1 }).withMessage('Amount must be greater than 0').toFloat(),
   body('currency').optional().isLength({ min: 3, max: 3 }).withMessage('Currency must be 3 characters'),
   body('donorName').optional().isLength({ max: 100 }).trim(),
   body('donorEmail').optional().isEmail().normalizeEmail(),
-  body('donorPhone').optional().isMobilePhone('any').withMessage('Invalid phone number'),
+  body('donorPhone').optional({ checkFalsy: true }).isMobilePhone('any').withMessage('Invalid phone number'),
   body('message').optional().isLength({ max: 500 }).trim(),
-  body('isRecurring').optional().isBoolean().withMessage('isRecurring must be boolean'),
+  body('isRecurring').optional().isBoolean().withMessage('isRecurring must be boolean').toBoolean(),
   body('campaign').optional().isString().withMessage('Campaign must be a string'),
 ];
 
@@ -90,7 +91,7 @@ const createDonationValidation = [
  *       500:
  *         description: Server error
  */
-router.post('/', createDonationValidation, asyncHandler(paymentController.createDonationPayment));
+router.post('/', requirePaymentsEnabled, createDonationValidation, rejectInvalidRequest, createDonationCheckout);
 
 /**
  * @swagger

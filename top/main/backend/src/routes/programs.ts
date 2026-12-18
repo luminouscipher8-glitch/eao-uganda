@@ -58,7 +58,7 @@ router.get(
       console.error('Error fetching programs:', error?.message ?? error);
       const response: ApiResponse = {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to fetch programs',
+        error: 'Failed to fetch programs',
       };
       res.status(500).json(response);
     }

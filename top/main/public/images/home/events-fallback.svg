@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Community event">
+  <rect width="600" height="800" fill="#f6dd9d"/>
+  <circle cx="300" cy="230" r="110" fill="#f4b63e"/>
+  <path d="M0 520 Q150 400 300 520 T600 520 V800 H0Z" fill="#17665d"/>
+  <g fill="#fff">
+    <circle cx="190" cy="560" r="48"/>
+    <circle cx="300" cy="530" r="55"/>
+    <circle cx="410" cy="560" r="48"/>
+  </g>
+</svg>

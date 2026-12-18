@@ -48,7 +48,7 @@ router.post(
     } catch (error) {
       res.status(500).json({
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to subscribe',
+        error: 'Failed to subscribe',
       } as ApiResponse);
     }
   }

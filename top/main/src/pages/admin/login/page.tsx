@@ -4,7 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext.tsx';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 export default function AdminLogin() {
-  const { login, loading, user } = useAuth();
+  const { login, loading, user, configurationError } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -54,6 +54,12 @@ export default function AdminLogin() {
 
         {/* Login Form */}
         <div className="bg-white rounded-2xl shadow-xl p-8">
+          {configurationError && (
+            <div className="mb-6 flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+              <span className="text-sm text-red-700">{configurationError}</span>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email Field */}
             <div>
@@ -70,7 +76,7 @@ export default function AdminLogin() {
                 onChange={handleChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
                 placeholder="admin@eao.ug"
-                disabled={isSubmitting || loading}
+                disabled={isSubmitting || loading || Boolean(configurationError)}
               />
             </div>
 
@@ -90,7 +96,7 @@ export default function AdminLogin() {
                   onChange={handleChange}
                   className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
                   placeholder="Enter your password"
-                  disabled={isSubmitting || loading}
+                  disabled={isSubmitting || loading || Boolean(configurationError)}
                 />
                 <button
                   type="button"
@@ -118,7 +124,7 @@ export default function AdminLogin() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isSubmitting || loading}
+              disabled={isSubmitting || loading || Boolean(configurationError)}
               className="w-full bg-teal-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting || loading ? (

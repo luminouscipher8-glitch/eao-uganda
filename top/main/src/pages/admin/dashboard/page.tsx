@@ -1,9 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
-  CalendarDays,
-  Building2,
-  Sparkles,
   Plus,
   Edit,
 } from 'lucide-react';
@@ -68,30 +65,6 @@ export default function AdminDashboard() {
       icon: BookOpen,
       color: 'bg-blue-500',
       link: '/admin/programs'
-    },
-    {
-      title: 'Contacts',
-      value: stats.totalContacts?.toString() || '0',
-      note: 'Stored contact submissions',
-      icon: CalendarDays,
-      color: 'bg-purple-500',
-      link: '/admin'
-    },
-    {
-      title: 'Donations',
-      value: stats.totalDonations?.toString() || '0',
-      note: 'Donation records',
-      icon: Sparkles,
-      color: 'bg-red-500',
-      link: '/admin'
-    },
-    {
-      title: 'Volunteers',
-      value: stats.totalVolunteers?.toString() || '0',
-      note: 'Volunteer submissions',
-      icon: Building2,
-      color: 'bg-yellow-500',
-      link: '/admin'
     }
   ];
 

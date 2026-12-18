@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { body } from '../middleware/validation.js';
+import { body, rejectInvalidRequest } from '../middleware/validation.js';
 import { UserController } from '../controllers/userController.js';
 import { SupabaseAuth } from '../middleware/supabaseAuth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
@@ -12,7 +12,8 @@ const updateProfileValidation = [
   body('username').optional().isLength({ min: 3, max: 30 }).matches(/^[a-zA-Z0-9_-]+$/),
   body('firstName').optional().isLength({ min: 1, max: 50 }).trim(),
   body('lastName').optional().isLength({ min: 1, max: 50 }).trim(),
-  body('bio').optional().isLength({ max: 500 }).trim(),
+  body('bio').optional({ nullable: true }).isString().isLength({ max: 500 }).trim(),
+  body('avatar').optional({ nullable: true }).isString().isLength({ max: 2048 }),
 ];
 
 /**
@@ -62,7 +63,7 @@ router.get('/profile', SupabaseAuth.authenticate, asyncHandler(userController.ge
  *       400:
  *         description: Validation error
  */
-router.put('/profile', SupabaseAuth.authenticate, updateProfileValidation, asyncHandler(userController.updateProfile));
+router.put('/profile', SupabaseAuth.authenticate, updateProfileValidation, rejectInvalidRequest, asyncHandler(userController.updateProfile));
 
 /**
  * @swagger

@@ -3,6 +3,10 @@ import { Resend } from 'resend';
 
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
 const resendApiKey = process.env.RESEND_API_KEY;
 if (!resendApiKey) {
   throw new Error('RESEND_API_KEY is required to run the Resend test.');

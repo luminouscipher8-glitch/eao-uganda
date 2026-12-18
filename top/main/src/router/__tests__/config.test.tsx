@@ -20,10 +20,18 @@ describe('Route Configuration', () => {
       '/shop/success',
       '/blog',
       '/blog/:id',
+      '/privacy',
+      '/terms',
       '/notfound',
       '/admin/login',
       '/admin',
       '/admin/programs',
+      '/admin/news',
+      '/admin/contacts',
+      '/admin/donations',
+      '/admin/volunteers',
+      '/admin/settings',
+      '*',
     ]);
   });
 

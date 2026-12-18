@@ -5,6 +5,7 @@ import { toast } from '../../components/common/Toast.js';
 import { useAnalyticsContext } from '../../components/providers/AnalyticsProvider.js';
 import { pollPaymentStatus, getTrackingIdFromUrl } from '../../services/pesapalApi.js';
 import { PaymentStatusResponse } from '../../services/pesapalApi.js';
+import { finishCheckout } from '../../services/checkoutKey.js';
 
 export default function DonationSuccessPage() {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatusResponse | null>(null);
@@ -48,6 +49,7 @@ export default function DonationSuccessPage() {
       2000 // interval (2 seconds)
     )
       .then((finalStatus) => {
+        finishCheckout('donation', trackingId);
         setPaymentStatus(finalStatus);
         setIsPolling(false);
         setLoading(false);

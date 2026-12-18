@@ -1,15 +1,22 @@
 {
-  "name": "eao-uganda-backend",
+  "name": "eao-uganda-workspace",
+  "private": true,
   "version": "1.0.2",
-  "description": "Educate an Orphan Uganda - Backend API",
-  "main": "eksfkm.readdy.co/backend/src/index.js",
+  "description": "Educate an Orphan Uganda frontend and backend workspace",
   "scripts": {
-    "start": "cd eksfkm.readdy.co/backend && npm start",
-    "build": "cd eksfkm.readdy.co/backend && npm install && npm run db:generate && npm run build",
-    "dev": "cd eksfkm.readdy.co/backend && npm run dev",
-    "test": "cd eksfkm.readdy.co/backend && npm test"
+    "frontend:dev": "npm --prefix main run dev",
+    "frontend:build": "npm --prefix main run build",
+    "frontend:test": "npm --prefix main run test:run",
+    "backend:dev": "npm --prefix main/backend run dev",
+    "backend:build": "npm --prefix main/backend run build && npm --prefix main/backend run db:generate",
+    "backend:start": "npm --prefix main/backend run start",
+    "backend:test": "npm --prefix main/backend test -- --run",
+    "start": "npm run backend:start",
+    "dev": "npm run backend:dev",
+    "build": "npm run frontend:build && npm run backend:build",
+    "test": "npm run frontend:test && npm run backend:test"
   },
-  "keywords": ["ngo", "education", "uganda", "supabase", "flutterwave"],
+  "keywords": ["ngo", "education", "uganda", "supabase", "pesapal"],
   "author": "Educate an Orphan Uganda",
   "license": "MIT",
   "engines": {

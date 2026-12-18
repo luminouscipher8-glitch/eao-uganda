@@ -14,22 +14,28 @@ import { Event, EventFormData } from '../../services/adminApi.ts';
 import Modal from './Modal.tsx';
 
 const statusColors = {
+  planning: 'gray',
   upcoming: 'yellow',
   ongoing: 'blue',
   completed: 'green',
   cancelled: 'red',
+  postponed: 'orange',
 };
 
 const getStatusBadgeClasses = (status: keyof typeof statusColors) => {
   switch (status) {
     case 'upcoming':
       return 'bg-yellow-100 text-yellow-800';
+    case 'planning':
+      return 'bg-gray-100 text-gray-800';
     case 'ongoing':
       return 'bg-blue-100 text-blue-800';
     case 'completed':
       return 'bg-green-100 text-green-800';
     case 'cancelled':
       return 'bg-red-100 text-red-800';
+    case 'postponed':
+      return 'bg-orange-100 text-orange-800';
     default:
       return 'bg-gray-100 text-gray-800';
   }
@@ -40,6 +46,11 @@ const eventTypeIcons = {
   celebration: Star,
   fundraiser: DollarSign,
   corporate: TrendingUp,
+  volunteer_orientation: Users,
+  community_service: Users,
+  training: Calendar,
+  awareness_campaign: Star,
+  recruitment_drive: Users,
 };
 
 type EventTypeIcon = keyof typeof eventTypeIcons;
@@ -487,7 +498,7 @@ export default function EventModal({ isOpen, onClose, eventId, onSuccess }: Even
                         }`}
                       >
                         <EventIcon icon={key as EventTypeIcon} />
-                        <span className="capitalize">{key}</span>
+                        <span className="capitalize">{key.replace(/_/g, ' ')}</span>
                       </button>
                     ))}
                   </div>
@@ -504,10 +515,12 @@ export default function EventModal({ isOpen, onClose, eventId, onSuccess }: Even
                     onChange={(e) => setFormData((prev: EventFormData) => ({ ...prev, status: e.target.value as any }))}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   >
+                    <option value="planning">Planning</option>
                     <option value="upcoming">Upcoming</option>
                     <option value="ongoing">Ongoing</option>
                     <option value="completed">Completed</option>
                     <option value="cancelled">Cancelled</option>
+                    <option value="postponed">Postponed</option>
                   </select>
                 </div>
 

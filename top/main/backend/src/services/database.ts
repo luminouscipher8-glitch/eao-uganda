@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { randomUUID } from 'node:crypto';
 
 export interface CreatePaymentData {
   type: 'DONATION' | 'SHOP';
@@ -22,7 +23,6 @@ export interface CreateDonationData {
   donor_name?: string;
   donor_email?: string;
   donor_phone?: string;
-  flutterwaveTxRef?: string;
   userId?: string;
   campaignId?: string;
   campaign?: string;
@@ -59,7 +59,8 @@ export class DatabaseService {
         tracking_id: data.tracking_id,
         pesapal_status: data.pesapal_status,
         payment_method: data.payment_method,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       })
       .select()
       .single();
@@ -126,7 +127,7 @@ export class DatabaseService {
       .from('payments')
       .select('*')
       .eq('tracking_id', trackingId)
-      .single();
+      .maybeSingle();
 
     if (result.error) {
       throw new Error(result.error.message);
@@ -142,8 +143,10 @@ export class DatabaseService {
     const result = await supabase
       .from('donations')
       .insert({
+        id: randomUUID(),
         ...data,
-        created_at: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       })
       .select()
       .single();
@@ -159,24 +162,51 @@ export class DatabaseService {
    * Reconcile a completed payment into the donation ledger without duplicates.
    */
   async upsertDonationForPayment(paymentId: string, data: CreateDonationData) {
-    const result = await supabase
+    const existing = await supabase
       .from('donations')
-      .upsert(
-        {
-          payment_id: paymentId,
+      .select('id')
+      .eq('payment_id', paymentId)
+      .maybeSingle();
+
+    if (existing.error) {
+      throw new Error(existing.error.message);
+    }
+
+    if (existing.data) {
+      const updated = await supabase
+        .from('donations')
+        .update({
           ...data,
           updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'payment_id' }
-      )
+        })
+        .eq('id', existing.data.id)
+        .select()
+        .single();
+
+      if (updated.error) {
+        throw new Error(updated.error.message);
+      }
+
+      return updated.data;
+    }
+
+    const created = await supabase
+      .from('donations')
+      .insert({
+        id: randomUUID(),
+        payment_id: paymentId,
+        ...data,
+        createdAt: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
       .select()
       .single();
 
-    if (result.error) {
-      throw new Error(result.error.message);
+    if (created.error) {
+      throw new Error(created.error.message);
     }
 
-    return result.data;
+    return created.data;
   }
 
   /**
@@ -186,6 +216,7 @@ export class DatabaseService {
     const result = await supabase
       .from('orders')
       .insert({
+        id: randomUUID(),
         payment_id: data.payment_id,
         status: data.status,
         total_amount: data.total_amount,

@@ -67,6 +67,13 @@ model Payment {
   payment_method     String?
   provider           String        @default("pesapal")
   metadata           Json?
+  checkout_key_hash  String?       @unique
+  checkout_request_hash String?
+  checkout_state     String?
+  checkout_redirect_url String?
+  receipt_pending    Boolean       @default(false)
+  receipt_sent_at    DateTime?
+  receipt_claimed_until DateTime?
   created_at         DateTime      @default(now())
   updated_at         DateTime      @updatedAt
   donation           Donation?
@@ -96,6 +103,7 @@ model Donation {
   payment_id               String?        @unique
   amount                   Float
   currency                 String         @default("UGX")
+  // @deprecated Migration compatibility only. Do not write these fields for Pesapal payments.
   flutterwaveTxRef         String?        @unique
   flutterwaveTransactionId String?
   status                   DonationStatus @default(PENDING)
@@ -191,6 +199,7 @@ model Volunteer {
   skills                String[]
   interests             String[]
   availability          Availability?
+  availability_details  String?
   occupation            String?
   motivation            String?
   emergency_contact     String?
@@ -511,6 +520,48 @@ model SuccessStory {
   @@map("success_stories")
 }
 
+model FinancialReport {
+  id           String   @id @default(cuid())
+  title        String
+  period       String
+  summary      String?
+  file_path    String
+  is_published Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([is_published, createdAt])
+  @@map("financial_reports")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String
+  image     String?
+  sort_order Int     @default(0)
+  is_active Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("team_members")
+}
+
+model TimelineEvent {
+  id          String   @id @default(cuid())
+  year        String
+  title       String
+  description String
+  image       String?
+  sort_order  Int      @default(0)
+  is_active   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("timeline_events")
+}
+
 enum Role {
   USER
   ADMIN
@@ -545,6 +596,7 @@ enum PaymentStatus {
 
 enum VolunteerStatus {
   PENDING
+  REJECTED
   APPROVED
   ACTIVE
   INACTIVE
@@ -645,6 +697,7 @@ enum MessageStatus {
 
 enum EventType {
   FUNDRAISING
+  RUN
   VOLUNTEER_ORIENTATION
   COMMUNITY_SERVICE
   TRAINING

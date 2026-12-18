@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
 async function main() {
   const url = process.env.BACKEND_URL || 'http://localhost:3001';
   const endpoint = `${url}/api/payments/donations/create`;

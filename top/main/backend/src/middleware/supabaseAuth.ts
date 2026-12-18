@@ -29,17 +29,12 @@ export class SupabaseAuth {
   );
 
   static resolveTrustedRole(user?: SupabaseUserLike | null): AppRole {
-    // Only app metadata is treated as a trusted source of role claims.
-    // user_metadata is user-controlled and must not be used for authorization.
-    const trustedRole = user?.app_metadata?.role ?? (typeof (user as any)?.role === 'string' ? (user as any).role : null);
+    // Only app_metadata is server-controlled and may grant authorization.
+    const trustedRole = user?.app_metadata?.role;
     const normalizedRole =
       typeof trustedRole === 'string' ? trustedRole.trim().toLowerCase() : '';
 
-    if (normalizedRole === 'admin') {
-      return 'admin';
-    }
-
-    return 'authenticated';
+    return normalizedRole === 'admin' ? 'admin' : 'authenticated';
   }
 
   static async verifySupabaseToken(token: string) {

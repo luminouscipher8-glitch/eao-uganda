@@ -152,24 +152,20 @@ return {
   /**
    * Get file info from Supabase Storage
    */
-  async getFileInfo(path: string): Promise<{ size: number; contentType: string } | null> {
-  try {
-    const { data, error } = await supabase.storage
-      .from('eao-uploads')
-      .createSignedUrl(path, 1);
-
+  async getFileInfo(path: string): Promise<{ size: number | null; contentType: string | null; uploadedAt: string; url: string } | null> {
+    const bucket = supabase.storage.from('eao-uploads');
+    const { data, error } = await bucket.info(path);
     if (error) {
+      if (error.status === 404 || error.statusCode === '404') return null;
       throw error;
     }
-
-    // Note: Supabase doesn't provide direct file metadata without downloading
-    // This would require storing metadata in a separate table
-    return null;
-  } catch (error) {
-    console.error('Get file info error:', error);
-    return null;
+    return {
+      size: data.size ?? null,
+      contentType: data.contentType ?? null,
+      uploadedAt: data.createdAt,
+      url: bucket.getPublicUrl(path).data.publicUrl,
+    };
   }
-}
 
   /**
    * Validate file before upload

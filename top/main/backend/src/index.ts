@@ -8,7 +8,9 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
-import { validateRequiredEnv } from './lib/supabase.js';
+import { validateEnvironmentProfile } from './config/environment.js';
+import { isOriginAllowed, normalizeOrigins } from './config/cors.js';
+import { retryDonationReceipts } from './services/receiptService.js';
 
 // Middleware & Routes
 import {errorHandler} from './middleware/errorHandler.js';
@@ -27,20 +29,11 @@ import {financialReportsRoutes} from './routes/financialReports.js';
 import {volunteerRoutes} from './routes/volunteers.js';
 import {newsletterRoutes} from './routes/newsletter.js';
 import {verificationRoutes} from './routes/verification.js';
+import {impactRoutes} from './routes/impact.js';
+import {aboutRoutes} from './routes/about.js';
+import {schoolBuildingRoutes} from './routes/schoolBuilding.js';
 
 dotenv.config();
-
-const requiredEnv = [
-  'SUPABASE_URL',
-  'SUPABASE_ANON_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'PORT',
-  'FRONTEND_URL',
-];
-
-export function validateServerEnvironment(): void {
-  validateRequiredEnv(requiredEnv);
-}
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -59,22 +52,39 @@ app.use(compression());
 app.use(morgan('combined'));
 app.use(limiter);
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
-  FRONTEND_URL,
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:3000',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:5174',
-  'http://127.0.0.1:3000',
-];
+const configuredOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : [
+      FRONTEND_URL,
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:3000',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:5174',
+      'http://127.0.0.1:3000',
+    ];
+
+const allowedOrigins = normalizeOrigins(configuredOrigins);
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin(origin, callback) {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      const normalizedOrigin = origin.trim().replace(/\/$/, '');
+      if (isOriginAllowed(origin, allowedOrigins)) {
+        callback(null, normalizedOrigin);
+        return;
+      }
+
+      callback(new Error(`Origin not allowed by CORS: ${normalizedOrigin}`));
+    },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   })
 );
 
@@ -121,6 +131,9 @@ const apiRoutes = [
   { path: '/financial-reports', route: financialReportsRoutes },
   { path: '/volunteers', route: volunteerRoutes },
   { path: '/newsletter', route: newsletterRoutes },
+  { path: '/impact', route: impactRoutes },
+  { path: '/about', route: aboutRoutes },
+  { path: '/school-building', route: schoolBuildingRoutes },
 ];
 
 // Mount all API routes
@@ -153,7 +166,20 @@ app.use(errorHandler);
 
 // Start server
 export function startServer(): void {
-  validateServerEnvironment();
+  validateEnvironmentProfile();
+
+  if (process.env.ENABLE_EMAIL?.toLowerCase() === 'true') {
+    let running = false;
+    const retry = async () => {
+      if (running) return;
+      running = true;
+      try { await retryDonationReceipts(); }
+      catch (error) { console.error('Receipt retry worker failed:', error instanceof Error ? error.message : 'Unknown error'); }
+      finally { running = false; }
+    };
+    void retry();
+    setInterval(() => { void retry(); }, 60_000).unref();
+  }
 
   app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT}`);

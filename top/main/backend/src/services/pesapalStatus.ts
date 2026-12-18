@@ -13,6 +13,7 @@ export interface PesapalTransactionStatus {
 
 export function normalizePesapalStatus(statusResponse: {
   status?: string | number;
+  status_code?: string | number;
   payment_status_description?: string;
   payment_method?: string;
   amount?: number;
@@ -25,7 +26,7 @@ export function normalizePesapalStatus(statusResponse: {
   email?: string;
 }): PesapalTransactionStatus {
   const rawStatus = String(
-    statusResponse.payment_status_description ?? statusResponse.status ?? ''
+    statusResponse.payment_status_description ?? statusResponse.status_code ?? statusResponse.status ?? ''
   )
     .trim()
     .toLowerCase();
@@ -33,7 +34,7 @@ export function normalizePesapalStatus(statusResponse: {
   const status =
     rawStatus === '1' || rawStatus.includes('complete') || rawStatus.includes('success')
       ? 'COMPLETED'
-      : rawStatus === '2' || rawStatus === '4' || rawStatus.includes('fail') || rawStatus.includes('revers')
+      : rawStatus === '2' || rawStatus === '3' || rawStatus === '4' || rawStatus.includes('fail') || rawStatus.includes('revers')
         ? 'FAILED'
         : 'PENDING';
 
@@ -42,6 +43,7 @@ export function normalizePesapalStatus(statusResponse: {
     payment_method: statusResponse.payment_method || '',
     amount: Number(statusResponse.amount || 0),
     currency: statusResponse.currency || '',
+    ...(statusResponse.merchant_reference ? { merchant_reference: statusResponse.merchant_reference } : {}),
     created_at: statusResponse.created_at || '',
   };
 }

@@ -27,6 +27,9 @@ router.post(
 
     try {
       const { eventName, eventData, sessionId } = req.body;
+      if (req.user?.userId) {
+        await db.prisma.auth_users.upsert({ where: { id: req.user.userId }, create: { id: req.user.userId, email: req.user.email || '' }, update: {} });
+      }
 
       const event = await db.createAnalyticsEvent({
         userId: req.user?.userId || null,
@@ -49,7 +52,7 @@ router.post(
     } catch (error) {
       res.status(500).json({
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to store analytics event',
+        error: 'Failed to store analytics event',
       } as ApiResponse);
     }
   }

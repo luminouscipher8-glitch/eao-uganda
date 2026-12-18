@@ -1,4 +1,8 @@
-import { supabase } from '../lib/supabase.js';
+import { supabase } from '../../src/lib/supabase.js';
+
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This admin tool must not run in production');
+}
 
 async function seedAdminData() {
   console.log('Seeding admin data...');

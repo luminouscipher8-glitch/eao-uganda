@@ -1,3 +1,5 @@
+import { checkoutKey, recordCheckoutTracking } from './checkoutKey.js';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export interface PesapalPaymentRequest {
@@ -7,6 +9,7 @@ export interface PesapalPaymentRequest {
   donorEmail?: string;
   donorPhone?: string;
   message?: string;
+  isRecurring?: boolean;
 }
 
 export interface PesapalShopPaymentRequest {
@@ -55,7 +58,7 @@ async function apiRequest<T = any>(
   try { data = JSON.parse(text); } catch {}
 
   if (!res.ok) {
-    const e: any = new Error(data?.message || `HTTP error! status: ${res.status}`);
+    const e: any = new Error(data?.message || data?.error || `HTTP error! status: ${res.status}`);
     e.status = res.status;
     e.responseBody = data;
     throw e;
@@ -68,26 +71,28 @@ async function apiRequest<T = any>(
 export const createDonationPayment = async (
   paymentData: PesapalPaymentRequest
 ): Promise<{ success: boolean; data: PesapalPaymentResponse }> => {
-  return apiRequest('/api/payments/donations/create', {
+  const key = await checkoutKey('donation', paymentData);
+  const result = await apiRequest<{ success: boolean; data: PesapalPaymentResponse }>('/api/payments/donations/create', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body: JSON.stringify(paymentData),
   });
+  if (result.success) recordCheckoutTracking('donation', key, result.data.tracking_id);
+  return result;
 };
 
 // Create shop payment
 export const createShopPayment = async (
   paymentData: PesapalShopPaymentRequest
 ): Promise<{ success: boolean; data: PesapalPaymentResponse }> => {
-  return apiRequest('/api/payments/shop/create', {
+  const key = await checkoutKey('shop', paymentData);
+  const result = await apiRequest<{ success: boolean; data: PesapalPaymentResponse }>('/api/payments/shop/create', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body: JSON.stringify(paymentData),
   });
+  if (result.success) recordCheckoutTracking('shop', key, result.data.tracking_id);
+  return result;
 };
 
 // Get payment status
@@ -114,7 +119,7 @@ export const pollPaymentStatus = async (
         const response = await getPaymentStatus(trackingId);
         onStatusChange(response.data);
         
-        if (response.data.status === 'COMPLETED' || response.data.status === 'FAILED') {
+        if (response.data.status === 'COMPLETED' || response.data.status === 'FAILED' || response.data.status === 'CANCELLED') {
           resolve(response.data);
           return;
         }

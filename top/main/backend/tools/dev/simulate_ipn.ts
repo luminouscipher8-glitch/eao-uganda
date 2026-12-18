@@ -1,9 +1,13 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { DatabaseService } from '../services/database.js';
-import { PaymentController } from '../controllers/paymentController.js';
-import { pesapalService } from '../services/pesapalService.js';
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
+import { DatabaseService } from '../../src/services/database.js';
+import { PaymentController } from '../../src/controllers/paymentController.js';
+import { pesapalService } from '../../src/services/pesapalService.js';
 
 async function run() {
   // Use an in-memory mock for DatabaseService methods so no real DB is required

@@ -1,0 +1,17 @@
+# Example only: install and configure deliberately; see checkout-recovery.md.
+[Unit]
+Description=EAO stale checkout alert check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=eao-alert
+WorkingDirectory=/opt/eao/backend
+EnvironmentFile=-/etc/eao/checkout-alert.env
+ExecStart=/usr/bin/node /opt/eao/backend/tools/recovery/stale-checkout-alert.cjs
+TimeoutStartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

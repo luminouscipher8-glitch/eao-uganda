@@ -1,7 +1,11 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { supabase } from '../lib/supabase.js';
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
+import { supabase } from '../../src/lib/supabase.js';
 
 async function main() {
   const merchant = process.argv[2];

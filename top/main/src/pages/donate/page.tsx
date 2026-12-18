@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLoading } from '../../components/providers/LoadingProvider.js';
 import { toast } from '../../components/common/Toast.js';
 import { useAnalyticsContext } from '../../components/providers/AnalyticsProvider.js';
@@ -8,6 +9,7 @@ import { createDonationPayment, redirectToPesapal } from '../../services/pesapal
 import { PesapalPaymentRequest } from '../../services/pesapalApi.js';
 
 export default function DonatePage() {
+  const [searchParams] = useSearchParams();
   const [amount, setAmount] = useState('');
   const [customAmount, setCustomAmount] = useState('');
   const [frequency, setFrequency] = useState<'one-time' | 'monthly'>('one-time');
@@ -19,6 +21,13 @@ export default function DonatePage() {
     message: '',
     anonymous: false,
   });
+
+  useEffect(() => {
+    const requestedFrequency = searchParams.get('frequency');
+    if (requestedFrequency === 'monthly' || requestedFrequency === 'one-time') {
+      setFrequency(requestedFrequency);
+    }
+  }, [searchParams]);
 
   const { setLoading, setLoadingMessage } = useLoading();
   const { analytics } = useAnalyticsContext();
@@ -71,6 +80,7 @@ export default function DonatePage() {
       donorEmail: formData.email,
       donorPhone: formData.phone,
       message: formData.message,
+      isRecurring: frequency === 'monthly',
     };
 
     try {
@@ -99,7 +109,7 @@ export default function DonatePage() {
       
       toast.error(
         'Payment Error',
-        'Failed to process donation. Please try again or contact support.'
+        error instanceof Error ? error.message : 'Unable to process donation. Contact support before starting another payment.'
       );
     } finally {
       setIsSubmitting(false);

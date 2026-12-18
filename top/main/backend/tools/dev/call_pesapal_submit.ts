@@ -1,7 +1,11 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-const mod = await import('../services/pesapalService.js');
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('This development script must not run in production');
+}
+
+const mod = await import('../../src/services/pesapalService.js');
 const pesapalService = (mod as any).pesapalService;
 
 async function main() {

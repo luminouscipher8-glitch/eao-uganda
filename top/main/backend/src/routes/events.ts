@@ -1,10 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { ApiResponse } from '../types/index.js';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prismaClient.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 /**
  * @swagger
@@ -21,6 +20,7 @@ router.get('/', asyncHandler(async (_req: Request, res: Response) => {
     const events = await prisma.event.findMany({
       where: {
         status: 'SCHEDULED',
+        is_public: true,
         event_date: {
           gte: new Date()
         }
@@ -33,6 +33,7 @@ router.get('/', asyncHandler(async (_req: Request, res: Response) => {
         location: true,
         image: true,
         current_attendees: true,
+        max_attendees: true,
         funds_raised: true,
         currency: true
       },
@@ -49,8 +50,14 @@ router.get('/', asyncHandler(async (_req: Request, res: Response) => {
   date: event.event_date.toISOString(),
   location: event.location,
   image: event.image || '/images/default-event.jpg',
-  participants: event.current_attendees ? `${event.current_attendees}+` : undefined,
-  raised: event.funds_raised ? `${event.currency} ${event.funds_raised.toLocaleString()}` : undefined
+  participants: event.current_attendees
+    ? `${event.current_attendees}+`
+    : event.max_attendees
+      ? `Up to ${event.max_attendees}`
+      : undefined,
+  raised: event.funds_raised
+    ? `${event.currency || 'UGX'} ${event.funds_raised.toLocaleString()}`
+    : undefined
 }));
 
     const response: ApiResponse = {

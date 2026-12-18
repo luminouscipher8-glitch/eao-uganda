@@ -1,4 +1,4 @@
-import { supabase } from '../contexts/AuthContext.tsx';
+import { supabase } from '../lib/supabaseClient.ts';
 
 // API response types
 export interface ApiResponse<T> {
@@ -26,16 +26,29 @@ export interface ActivityItem {
 }
 
 // Program types
+export type ProgramType = 'EDUCATION' | 'MENTORSHIP' | 'HEALTH' | 'NUTRITION' | 'COMMUNITY_DEVELOPMENT' | 'ADVOCACY' | 'RESEARCH';
+export type ProgramStatus = 'PLANNING' | 'ACTIVE' | 'COMPLETED' | 'SUSPENDED' | 'CANCELLED';
+
 export interface Program {
   id: string;
   title: string;
   description: string;
   impact: string;
   category: string;
-  image: string;
-  is_active?: boolean;
-  created_at?: string;
-  updated_at?: string;
+  image: string | null;
+  type: ProgramType;
+  status: ProgramStatus;
+  start_date: string;
+  end_date: string | null;
+  budget: number | null;
+  location: string | null;
+  coordinator: string | null;
+  goals: string[];
+  metrics: Record<string, unknown> | null;
+  notes: string | null;
+  is_active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ProgramFormData {
@@ -43,22 +56,52 @@ export interface ProgramFormData {
   description: string;
   impact: string;
   category: string;
+  type: ProgramType;
+  start_date: string;
+  end_date?: string | null;
+  status?: ProgramStatus;
+  budget?: number | null;
+  location?: string | null;
+  coordinator?: string | null;
   image?: string;
+  goals?: string[];
+  metrics?: Record<string, unknown> | null;
+  notes?: string | null;
 }
 
 // Event types
+export type AdminEventType =
+  | 'run'
+  | 'celebration'
+  | 'fundraiser'
+  | 'corporate'
+  | 'volunteer_orientation'
+  | 'community_service'
+  | 'training'
+  | 'awareness_campaign'
+  | 'recruitment_drive';
+
+export type AdminEventStatus =
+  | 'planning'
+  | 'upcoming'
+  | 'ongoing'
+  | 'completed'
+  | 'cancelled'
+  | 'postponed';
+
 export interface Event {
   id: string;
   title: string;
   description: string;
-  event_type: 'run' | 'celebration' | 'fundraiser' | 'corporate';
+  event_type: AdminEventType;
   event_date: string;
   location?: string;
   participants: number;
   funds_raised: number;
   image: string;
   is_featured: boolean;
-  status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+  status: AdminEventStatus;
+  currency: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -66,14 +109,14 @@ export interface Event {
 export interface EventFormData {
   title: string;
   description: string;
-  event_type: 'run' | 'celebration' | 'fundraiser' | 'corporate';
+  event_type: AdminEventType;
   event_date: string;
   location?: string;
   participants?: number;
   funds_raised?: number;
   image?: string;
   is_featured?: boolean;
-  status?: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+  status?: AdminEventStatus;
 }
 
 // School Building types
@@ -85,14 +128,15 @@ export interface SchoolBuilding {
   status: 'pending' | 'in_progress' | 'completed' | 'delayed';
   start_date?: string | null;
   end_date?: string | null;
-  budget?: number;
+  budget: number | null;
   progress_percentage: number;
-  target_amount?: number;
-  raised_amount?: number;
-  currency?: string;
-  image?: string;
-  created_at?: string;
-  updated_at?: string;
+  target_amount: number | null;
+  raised_amount: number | null;
+  currency: string | null;
+  image: string | null;
+  is_featured: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface SchoolBuildingFormData {
@@ -107,6 +151,7 @@ export interface SchoolBuildingFormData {
   target_amount?: number;
   raised_amount?: number;
   currency?: string;
+  is_featured?: boolean;
   image?: string;
 }
 
@@ -114,53 +159,26 @@ export interface SchoolBuildingFormData {
 export interface SuccessStory {
   id: string;
   student_name: string;
-  age: number;
+  age: number | null;
   story: string;
   impact: string;
   category: 'education' | 'community' | 'volunteer';
-  image: string;
+  image: string | null;
   is_featured: boolean;
   status: 'draft' | 'published' | 'archived';
-  created_at?: string;
-  updated_at?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface SuccessStoryFormData {
   student_name: string;
-  age: number;
+  age: number | null;
   story: string;
   impact: string;
   category: 'education' | 'community' | 'volunteer';
   image?: string;
   is_featured?: boolean;
   status?: 'draft' | 'published' | 'archived';
-}
-
-export interface SchoolBuilding {
-  id: string;
-  title: string;
-  description: string;
-  phase: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'delayed';
-  start_date?: string | null;
-  end_date?: string | null;
-  budget?: number;
-  progress?: number;
-  image?: string;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface SchoolBuildingFormData {
-  title: string;
-  description: string;
-  phase: string;
-  status?: 'pending' | 'in_progress' | 'completed' | 'delayed';
-  start_date?: string | null;
-  end_date?: string | null;
-  budget?: number;
-  progress?: number;
-  image?: string;
 }
 
 // Admin API Service
@@ -177,6 +195,13 @@ class AdminApiService {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
+      if (!supabase) {
+        return {
+          success: false,
+          error: 'Protected features are disabled because Supabase configuration is missing.',
+        };
+      }
+
       const session = await supabase.auth.getSession();
       const token = session?.data.session?.access_token;
 
@@ -309,7 +334,7 @@ class AdminApiService {
   async updateSchoolBuildingProgress(id: string, progress: number): Promise<ApiResponse<SchoolBuilding>> {
     return this.request<SchoolBuilding>(`/api/admin/school-building/${id}/progress`, {
       method: 'PATCH',
-      body: JSON.stringify({ progress }),
+      body: JSON.stringify({ progress_percentage: progress }),
     });
   }
 

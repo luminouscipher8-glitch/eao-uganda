@@ -29,6 +29,9 @@ router.post(
 
     try {
       const { name, email, subject, message, phone } = req.body;
+      if (req.user?.userId) {
+        await db.prisma.auth_users.upsert({ where: { id: req.user.userId }, create: { id: req.user.userId, email: req.user.email || '' }, update: {} });
+      }
 
       const contact = await db.createContact({
         name,
@@ -57,7 +60,7 @@ router.post(
     } catch (error) {
       res.status(500).json({
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to submit contact form',
+        error: 'Failed to submit contact form',
       } as ApiResponse);
     }
   }
